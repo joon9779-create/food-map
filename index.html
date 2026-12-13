@@ -1,0 +1,865 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>필리핀·태국 맛집 지도</title>
+<meta name="description" content="세부, 보라카이, 보홀, 방콕, 파타야 5개 지역 맛집을 지도로 보는 여행 가이드. 핀을 누르면 메뉴와 구글맵 길찾기로 연결됩니다.">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Gowun+Dodum&family=Noto+Sans+KR:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+:root{--sea:#0b6e8a;--ink:#10232b;--paper:#fff;--line:#e3e8ea;--mute:#5d6f76;--sun:#ff6b3d}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%}
+body{font:15px/1.5 "Noto Sans KR",system-ui,sans-serif;color:var(--ink);background:var(--paper);display:flex;flex-direction:column;overflow:hidden}
+header{background:var(--sea);color:#fff;padding:12px 16px 0}
+h1{margin:0;font:900 22px/1.15 "Noto Sans KR",sans-serif;letter-spacing:-.02em}
+.sub{margin:2px 0 10px;font-size:13px;opacity:.85}
+.cities{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none}
+.cities button{flex:none;border:0;background:transparent;color:#fff;opacity:.75;font:700 15px "Noto Sans KR",sans-serif;padding:10px 14px 12px;border-radius:12px 12px 0 0;cursor:pointer}
+.cities button[aria-selected=true]{background:var(--paper);color:var(--sea);opacity:1}
+.cities small{display:block;font-weight:400;font-size:11px}
+.bar{display:flex;gap:6px;overflow-x:auto;padding:10px 16px;border-bottom:1px solid var(--line);scrollbar-width:none;align-items:center}
+.chip{flex:none;border:1.5px solid var(--line);background:#fff;border-radius:999px;padding:7px 13px;font:700 13px "Noto Sans KR",sans-serif;color:var(--ink);cursor:pointer;display:flex;align-items:center;gap:6px;min-height:38px}
+.chip i{width:10px;height:10px;border-radius:50%;display:inline-block}
+.chip[aria-pressed=true]{border-color:var(--ink);background:var(--ink);color:#fff}
+.chip b{font-weight:400;opacity:.7}
+.listbtn{margin-left:auto}
+main{flex:1;position:relative}
+#map{position:absolute;inset:0}
+.pin{display:flex;flex-direction:column;align-items:center;white-space:nowrap;transform:translate(-50%,-100%);width:max-content}
+.pin i{width:2px;height:8px;background:var(--c)}
+.pin b{width:10px;height:10px;border-radius:50%;background:var(--c);border:2px solid #fff;box-shadow:0 1px 3px rgba(0,0,0,.4);margin-bottom:-5px}
+.pin span{background:#fff;border:2px solid var(--c);color:var(--ink);font:700 12px "Noto Sans KR",sans-serif;padding:3px 8px;border-radius:999px;box-shadow:0 2px 6px rgba(0,0,0,.18)}
+.pin.on span{background:var(--c);color:#fff;transform:scale(1.12)}
+.leaflet-div-icon{background:none;border:0}
+.card,.list{position:absolute;z-index:500;left:12px;right:12px;bottom:12px;max-width:440px;background:#fff;border-radius:18px;box-shadow:0 10px 30px rgba(0,0,0,.22);padding:16px 18px}
+.card[hidden],.list[hidden]{display:none}
+.card .cat{font-size:12px;font-weight:700;color:var(--c)}
+.card h2{margin:2px 0 0;font-size:19px;line-height:1.25}
+.card .area{color:var(--mute);font-size:13px}
+.card .meta{display:flex;flex-wrap:wrap;gap:4px 14px;margin:8px 0;font-size:13px}
+.tags{display:flex;flex-wrap:wrap;gap:5px;margin:6px 0}
+.tags span{background:#f1f5f6;border-radius:6px;padding:2px 8px;font-size:12.5px}
+.card p{margin:6px 0 10px;font-size:14px}
+.acts{display:flex;gap:6px}
+.acts a{flex:1;text-align:center;text-decoration:none;font-weight:700;font-size:14px;padding:10px 6px;border-radius:10px;background:#f1f5f6;color:var(--ink)}
+.acts a.go{background:var(--sea);color:#fff}
+.x{position:absolute;top:8px;right:8px;width:36px;height:36px;border:0;background:none;font-size:22px;cursor:pointer;color:var(--mute)}
+.list{top:12px;overflow:auto;padding:8px 0}
+.list h3{margin:6px 18px 4px;font-size:15px}
+.list button.row{display:block;width:100%;text-align:left;border:0;background:none;padding:10px 18px;border-top:1px solid var(--line);cursor:pointer;font:inherit;color:inherit}
+.list button.row:hover{background:#f6f9fa}
+.row b{display:block}.row small{color:var(--mute)}
+.row i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;vertical-align:1px}
+.note{position:absolute;z-index:400;top:10px;left:50%;transform:translateX(-50%);background:rgba(16,35,43,.82);color:#fff;font-size:12px;padding:6px 12px;border-radius:999px;white-space:nowrap;pointer-events:none}
+button:focus-visible,a:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+@media(min-width:800px){.card,.list{left:auto;right:16px;bottom:16px}.list{width:380px}}
+</style>
+</head>
+<body>
+<header>
+  <h1>필리핀·태국 맛집 지도</h1>
+  <p class="sub">핀을 누르면 메뉴 정보와 구글맵 길찾기가 열립니다</p>
+  <nav class="cities" id="cities" role="tablist"></nav>
+</header>
+<div class="bar" id="bar"></div>
+<main>
+  <div id="map"></div>
+  <div class="note" id="note">지도 위 핀을 눌러 보세요</div>
+  <section class="card" id="card" hidden></section>
+  <section class="list" id="list" hidden></section>
+</main>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+<script src="https://unpkg.com/@maplibre/maplibre-gl-leaflet@0.0.22/leaflet-maplibre-gl.js"></script>
+<script>
+{
+/* ================================================================
+   데이터 편집 안내
+   - 식당 추가: 해당 지역 places 배열에 한 줄 추가
+     [카테고리, "이름", "지역", 위도, 경도, "1인 예산", ["메뉴1","메뉴2"], "한줄 소개", "구글맵 검색어(선택)"]
+   - 위도·경도는 구글맵에서 장소 우클릭 → 첫 줄 숫자를 복사하면 됩니다.
+   - 핀 위치는 대략적인 위치입니다. 구글맵/길찾기 버튼은 이름으로 검색하므로 정확합니다.
+   ================================================================ */
+const CATS = {
+  view:    {label:"오션뷰·루프탑", color:"#0b84c6"},
+  seafood: {label:"시푸드",       color:"#e0384f"},
+  local:   {label:"현지 로컬",     color:"#d98a06"},
+  street:  {label:"길거리·야시장", color:"#8a4bd6"},
+  cafe:    {label:"카페·디저트",   color:"#16936b"},
+  korean:  {label:"한식",         color:"#c2185b"},
+  club:    {label:"클럽·나이트",   color:"#1f1f3a"},
+  spot:    {label:"관광·데이트 명소", color:"#2e7d32"}
+};
+
+const CITIES = [
+ {id:"cebu", name:"세부", country:"필리핀", center:[10.315,123.95], zoom:12, places:[
+  ["local","하우스 오브 레촌 (House of Lechon)","세부시티 · 아카시아 스트리트",10.3177386,123.9017215,"₱400~800",["레촌(통돼지 바비큐)","레촌 시니강","갈릭 라이스"],"세부 명물 레촌을 깔끔한 식당에서 맛볼 수 있는 곳. 껍질이 바삭한 시간대(점심)에 가는 걸 추천해요.",{"q":"House of Lechon Cebu","r":4.6,"n":10264}],
+  ["local","리코스 레촌 (Rico's Lechon)","세부시티",10.3183168,123.8958505,"₱400~800",["스파이시 레촌","레촌 볶음밥","시시그"],"매콤한 '스파이시 레촌'으로 유명한 체인. 한국인 입맛에 잘 맞아요.",{"q":"Rico's Lechon Cebu","r":3.7,"n":478}],
+  ["local","주부촌 (Zubuchon)","세부시티",10.3102526,123.8963892,"₱500~900",["레촌","주부촌 시시그","캉콩 아도보"],"앤서니 부르댕이 극찬한 레촌으로 알려진 곳. 쇼핑몰 지점이 많아 들르기 편합니다.",{"q":"Zubuchon Cebu","r":3.9,"n":852}],
+  ["street","라르시안 바비큐 (Larsian BBQ)","세부시티",10.3044016,123.9000968,"₱150~300",["돼지·닭 꼬치","푸소(주머니밥)","산미구엘"],"꼬치를 직접 골라 숯불에 구워 먹는 현지 야장. 저녁에 가야 분위기가 삽니다.",{"q":"Larsian BBQ Cebu","r":3.8,"n":2122}],
+  ["street","수그보 메르카도 (Sugbo Mercado)","세부시티 · IT파크",10.331134,123.9087623,"₱200~500",["각종 길거리 음식","망고 디저트","크래프트 맥주"],"IT파크 주말 저녁 푸드마켓. 수십 개 노점을 돌며 조금씩 맛보기 좋아요. (주로 목~일 저녁)",{"q":"Sugbo Mercado Cebu","r":4.4,"n":7299}],
+  ["view","탑스 전망대 (Tops Lookout)","세부시티 · 부사이 산",10.3706141,123.8708714,"₱300~700",["간단한 스낵","맥주","필리핀 꼬치"],"세부 시내와 막탄 야경이 한눈에 보이는 산 위 전망대. 해 질 무렵 택시·그랩으로 올라가세요.",{"q":"Tops Lookout Cebu","r":4.5,"n":6075}],
+  ["view","안자니 (Anzani)","세부시티 · 니벨 힐스",10.3356199,123.8968658,"₱1,500+",["지중해식 코스","스테이크","와인"],"언덕 위 야경 뷰 파인다이닝. 기념일 저녁에 어울립니다.",{"q":"Anzani Cebu","r":4.5,"n":822}],
+  ["view","란타우 (Lantaw Native Restaurant)","막탄 · 코르도바",10.2559854,123.9331126,"₱500~1,000",["크리스피 파타","시푸드 플래터","캉콩"],"바다 위로 뻗은 데크에서 일몰을 보며 필리핀 요리를 먹는 곳. 막탄 남쪽 코르도바에 있어요.",{"q":"Lantaw Native Restaurant Cebu","r":4.3,"n":3741}],
+  ["seafood","수투킬 시푸드 마켓 (Mactan Shrine)","막탄 · 라푸라푸 기념비 옆",10.3116119,124.0144848,"₱500~1,200",["직접 고른 해산물","수투킬(구이·찜·회)","가리비"],"수산시장에서 해산물을 고르면 옆 식당이 원하는 방식으로 조리해 주는 곳. 무게·가격을 미리 확인하세요.",{"q":"Mactan Shrine Cebu","r":4.8,"n":45}],
+  ["seafood","골든 카우리 (Golden Cowrie)","세부시티 · 라훗 살리나스 드라이브",10.3285957,123.9024408,"₱300~600",["킬라우인(초절임 회)","갈릭 쉬림프","시니강"],"바나나잎 위에 밥을 무한 리필로 주는 가성비 필리핀 식당.",{"q":"Golden Cowrie Cebu","r":4.1,"n":600}],
+  ["cafe","아바카 베이킹 컴퍼니 (Abaca Baking Co.)","세부시티 · 크로스로드 반일라드",10.3281056,123.9098361,"₱400~800",["에그 베네딕트","크루아상","라떼"],"세부 대표 브런치 베이커리. 빵이 맛있어 아침 식사로 인기.",{"q":"Abaca Baking Co. Cebu","r":4.5,"n":865}],
+  ["cafe","카사 베르데 (Casa Verde)","세부시티 · 라모스",10.307147,123.8955917,"₱300~600",["브라더 존 립","버거","파스타"],"양이 푸짐한 립·버거 맛집. 현지 대학생들도 많이 찾아요.",{"q":"Casa Verde Cebu","r":4.2,"n":1445}],
+  ["street","카본 마켓 (Carbon Market)","세부시티 · 다운타운",10.291439,123.899131,"₱100~300",["망고","현지 간식","길거리 음식"],"세부에서 가장 오래된 재래시장. 망고·과일을 싸게 사기 좋고, 소지품은 꼭 조심하세요.",{"q":"Carbon Market Cebu","r":4.2,"n":7664}],
+  ["local","아얄라 센터 세부 (Ayala Center Cebu)","세부시티 · 비즈니스 파크",10.318237,123.90523,"₱300~1,000",["필리핀 체인 레스토랑","카페","푸드코트"],"식당이 수십 곳 모인 대형 몰. 비 오는 날이나 쇼핑하며 한 끼 해결하기 좋아요.",{"q":"Ayala Center Cebu Cebu","r":4.5,"n":25335}],
+  ["view","부코 씨사이드 (Buko Seaside)","막탄 · 마리바고 콘티키 해변",10.2821566,123.9990428,"₱500~1,000",["갈릭 쉬림프","파인애플 볶음밥","시푸드 플래터","구운 가리비"],"해변 바로 옆 야외석에서 라이브 음악과 함께 먹는 곳. 노을 시간대 추천.",{"r":4.8,"n":3120,"h":"매일 11:30 ~ 22:00","u":"https://www.google.com/maps/place/Buko+Seaside+bar+and+Restaurant/@10.2821566,123.9990428,17z"}],
+  ["view","더 코브 비치 레스토랑 (The Cove)","막탄 · 샹그릴라 인근 더마크 리조트",10.3097901,124.0236218,"₱500~1,000",["그릴드 시푸드","갈릭 버터 새우","망고 셰이크","포크 바비큐"],"리조트 해변의 오션뷰 레스토랑. 해산물과 필리핀 요리를 편하게 먹기 좋아요.",{"r":4.8,"n":1453,"h":"매일 10:00 ~ 22:00","u":"https://www.google.com/maps/place/The+cove+Beach+resto/@10.3097901,124.0236218,17z"}],
+  ["view","카바나 레스토랑 (Cabana)","막탄 · 샹그릴라 근처",10.3100451,124.0232092,"₱800~1,500",["해산물 토마토 파스타","토시살 스테이크","트러플 버섯 피자","코코넛 셰이크"],"막탄의 대표 선셋 레스토랑. 창가석은 해 지기 전에 가야 잡을 수 있어요.",{"r":4.6,"n":800,"h":"매일 11:00 ~ 22:00","u":"https://maps.google.com/?cid=2699379913411135900"}],
+  ["view","카우리 코브 (Cowrie Cove)","막탄 · 샹그릴라 리조트 내",10.3059546,124.0211489,"₱2,000+",["시푸드 플래터","바닷가재 그릴","문어 구이","와인·칵테일"],"리조트 해변 앞 파인다이닝. 기념일 저녁에 어울려요.",{"r":4.5,"n":696,"h":"매일 ~ 22:00 (저녁 추천)","u":"https://www.google.com/maps/place/Cowrie+Cove+at+Shangri-La+Mactan,+Cebu/@10.3059546,124.0211489,17z"}],
+  ["view","티오브스프링 (Tea of Spring)","막탄 · 샹그릴라 리조트 내",10.3080001,124.0200516,"₱1,500+",["딤섬","북경오리","새우 완탕면","탕수육"],"리조트 안 정통 중식당. 가족 모임에 좋아요.",{"r":4.5,"n":211,"h":"매일 ~ 22:00","u":"https://www.google.com/maps/search/Tea+of+Spring+Shangri-La+Mactan/@10.3080001,124.0200516,17z"}],
+  ["seafood","크래킨 크랩 (Crackin' Crab)","막탄 뉴타운 LG가든 1층",10.3074498,124.0095137,"₱1,000~1,500",["블랙페퍼 알리망오 크랩","버터갈릭 랍스터","옥수수 버터구이","김치볶음밥"],"수조에서 크랩을 골라 무게를 재고 주문하는 실내 크랩집.",{"r":4.9,"n":2296,"h":"매일 11:00 ~ 22:00","u":"https://maps.google.com/?cid=10700242333628284749"}],
+  ["seafood","몬스터크랩 막탄점 (Monstercrab)","막탄 · 마리바고 코스트센터 1층",10.2952019,123.9983091,"₱1,000~1,500",["알리망오 칠리·크림 크랩","타이거 새우","갈릭 볶음밥"],"칠리·크림 소스 크랩이 인기인 마리바고 시푸드집.",{"r":4.8,"n":154,"h":"매일 10:00 ~ 22:00","u":"https://www.google.com/maps/search/Monstercrab+mactan/@10.2952019,123.9983091,17z"}],
+  ["seafood","츄비츄비 (Choobi Choobi)","막탄 뉴타운",10.3077875,124.0141944,"₱350~600",["블랙페퍼 쉬림프","돼지고기 BBQ 꼬치","모닝글로리 볶음","가리비 구이"],"새우 요리가 대표인 필리핀 가족 외식 체인. 가성비가 좋아요.",{"r":3.7,"n":578,"h":"매일 11:00 ~ 22:00","u":"https://maps.google.com/?cid=16503454827646572688"}],
+  ["seafood","모닝글로리 (Morning Glory Grill)","막탄 · 푼타엔가뇨 (모벤픽 근처)",10.3116943,124.023066,"₱500~1,000",["모닝플래터(시푸드)","치즈 가리비 구이","파인애플 볶음밥","모닝글로리 볶음"],"리뷰 5천 개가 넘는 아시안 퓨전 그릴. 한국인 입맛에 잘 맞아요.",{"r":4.8,"n":5619,"h":"매일 11:00 ~ 21:30","u":"https://www.google.com/maps/search/Morning+Glory+Grill+Mactan/@10.3116943,124.023066,17z"}],
+  ["seafood","막탄크랩 (Mactan Crab)","막탄 · 이바푸 H마트 2층",10.3065086,124.0091984,"₱1,000~2,000",["알리망오 칠리·갈릭 크랩","치즈 가리비","시리얼 새우","갈릭 라이스"],"뉴타운 쪽에서 접근성 좋은 크랩 전문점.",{"r":4.8,"n":694,"h":"매일 11:00 ~ 22:30","u":"https://www.google.com/maps/search/Mactan+Crab+%26+Seafood+House/@10.3065086,124.0091984,17z"}],
+  ["seafood","레드크랩 세부 (Red Crab)","막탄 · 마리바고 메인로드",10.2921239,123.9982817,"₱1,000~2,000",["알리망오 칠리·블랙페퍼 크랩","랍스터","시리얼 새우","크랩 볶음밥"],"리뷰 3천 개가 넘는 마리바고 대표 크랩집. 호핑·마사지 뒤 들르기 좋아요.",{"r":4.5,"n":3301,"h":"매일 11:00 ~ 22:00","u":"https://www.google.com/maps/search/Red+Crab+Cebu+Maribago/@10.2921239,123.9982817,17z"}],
+  ["seafood","엉클잭하우스 (Unclejack)","막탄 · 답답 비스타마르 로드",10.3011928,124.0113251,"₱1,000~2,500",["칠리크랩 & 꽃빵","시리얼 새우","치즈 가리비","모닝글로리 볶음"],"칠리크랩 소스에 꽃빵을 찍어 먹는 맛으로 유명한 곳. 픽드랍 서비스가 있어요.",{"r":4.8,"n":1791,"h":"매일 12:00 ~ 22:00","u":"https://www.google.com/maps/search/Unclejack+Mactan/@10.3011928,124.0113251,17z"}],
+  ["local","딥질로고 (DeepZilog Maribago)","막탄 · 마리바고 세이브모어 옆",10.2862074,123.9973218,"₱150~400",["돼지꼬치 바보이","다이나마이트","마늘밥","라면"],"저녁부터 새벽까지 여는 숯불 꼬치집. 현지인과 여행자 모두 많이 가요.",{"r":4.5,"n":195,"h":"매일 17:00 ~ 02:00","u":"https://maps.google.com/?cid=5966872685809709744"}],
+  ["local","골드망고 그릴 (Gold Mango Grill)","막탄 · 마리바고 제이파크 인근",10.2916263,123.9985928,"₱400~700",["파인애플 볶음밥","오징어 버터구이","크랩 로제 파스타","망고 셰이크"],"간이 세지 않아 아이 동반 가족 첫 끼로 무난해요. 실내와 룸이 있어요.",{"r":4.6,"n":3019,"h":"매일 11:00 ~ 22:00","u":"https://maps.google.com/?cid=1059706312295605133"}],
+  ["local","마리바고 그릴 (Maribago Grill)","막탄 · 마리바고",10.2888731,123.999153,"₱400~600",["시시그","마늘버터 새우","망고 샐러드","포크 바비큐"],"정원 분위기의 넓은 필리핀 레스토랑. 아이와 가기 편해요.",{"r":4.5,"n":543,"h":"매일 10:00 ~ 22:00","u":"https://maps.google.com/?cid=14124768768645461093"}],
+  ["local","라부요 (Labuyo Native Restaurant)","막탄 · 마리바고 화이트샌즈 인근",10.2864371,123.9983427,"₱250~500",["크리스피 시시그","시즐링 스퀴드","감바스","할로할로"],"가성비 좋은 로컬 식당. 매운 메뉴는 덜 맵게 요청하세요.",{"r":4.3,"n":1136,"h":"매일 10:30 ~ 21:00","u":"https://maps.google.com/?cid=12645619507384427716"}],
+  ["local","주부촌 마리나몰 (Zubuchon Marina Mall)","막탄 · 마리나몰 1층 (공항 인근)",10.3255936,123.9763488,"₱500~900",["세부 오리지널 레촌","주부촌 시시그","캉콩 아도보","구운 가리비"],"공항 근처 레촌 전문점. 입·출국 날 들르기 편해요.",{"r":4,"n":377,"h":"매일 11:00 ~ 21:30 (금 ~19:00)","u":"https://www.google.com/maps/place/Zubuchon+Marina+Mall/@10.3255936,123.9763488,17z"}],
+  ["street","막탄 알프레스코 (Mactan Alfresco)","막탄 뉴타운",10.3085107,124.0114614,"₱150~350",["시누그바 꼬치","레촌","세부 초리조","산미구엘 맥주"],"오픈형 로컬 푸드홀. 선선한 저녁에 여러 메뉴를 골라 먹기 좋아요.",{"r":4.2,"n":637,"h":"매일 10:00 ~ 22:00","u":"https://www.google.com/maps/place/Mactan+Alfresco/@10.3085107,124.0114614,17z"}],
+  ["local","망이나살 마리바고 (Mang Inasal)","막탄 · 마리바고 가이사노 그랜드몰 인근",10.2842262,123.9946466,"₱150~300",["치킨 이나살","무제한 밥","포크 시시그","할로할로"],"필리핀 국민 숯불 치킨 체인. 밥이 무제한이에요.",{"r":3.1,"n":78,"h":"매일 10:00 ~ 21:00","u":"https://www.google.com/maps/place/Mang+Inasal+Maribago/@10.2842262,123.9946466,17z"}],
+  ["local","7107 레스토랑 (7107 Restaurant)","막탄 · 마리바고 킹스파 1층",10.2953101,123.9987022,"₱500~1,000",["스파이시 크림 파스타","깍두기 볶음밥","모닝글로리","오징어튀김 떡볶이"],"리뷰 5천 개가 넘는 인기 퓨전 식당. 한국식 메뉴도 있어요.",{"r":4.9,"n":5172,"h":"매일 11:00 ~ 21:00","u":"https://www.google.com/maps/place/7107+Restaurant/@10.2953101,123.9987022,17z"}],
+  ["local","레드하우스 샤브샤브 (Red House)","막탄 뉴타운 LG가든 2층",10.3074027,124.0094858,"₱800~1,500",["대만식 샤브샤브","소고기·해산물 세트","어묵·완자","볶음밥"],"반반 육수로 먹는 대만식 샤브샤브집.",{"r":4.1,"n":53,"h":"매일 11:00 ~ 23:00","u":"https://www.google.com/maps/search/Red+House+Taiwan+Shabu-Shabu+LG+Garden/@10.3074027,124.0094858,17z"}],
+  ["local","포19 막탄점 (Pho19 Mactan)","막탄 · 아일랜드 센트럴 몰 2층",10.326413,123.9761448,"₱300~600",["소고기 쌀국수","불랄로 쌀국수","반미","월남쌈"],"공항 근처 쇼핑몰의 베트남 쌀국수집.",{"r":4.7,"n":348,"h":"매일 10:00 ~ 22:00","u":"https://www.google.com/maps/search/Pho19+Mactan/@10.326413,123.9761448,17z"}],
+  ["korean","88식당 (88 Korean Restaurant)","막탄 · LG가든 옆",10.3062384,124.0090116,"₱500~1,000",["칼집 삼겹살","감자탕","물냉면","제육볶음"],"새벽 3시까지 여는 한식당. 늦은 저녁이나 야식으로 좋아요.",{"r":4.7,"n":847,"h":"매일 10:00 ~ 03:00","u":"https://www.google.com/maps/search/88+korean+restaurant+Mactan/@10.3062384,124.0090116,17z"}],
+  ["korean","촌놈 (Chonnom Korean)","막탄 · 마리바고 골드망고 옆",10.2916222,123.9982555,"₱500~1,000",["직접 구워주는 삼겹살","된장찌개","계란찜","막창"],"고기를 직접 구워 주는 삼겹살집. 평점이 아주 높아요.",{"r":4.9,"n":940,"h":"매일 12:00 ~ 01:00","u":"https://www.google.com/maps/search/Chonnom+Cebu+korean+restaurant/@10.2916222,123.9982555,17z"}],
+  ["korean","코리아 온 더 플레이트 (Korea On The Plate)","막탄 뉴타운 원퍼시픽",10.3075471,124.0148145,"₱500~1,000",["소고기 미역국","김치찌개","제육·불고기","한국 아이스크림"],"집밥 스타일 한식 정식집.",{"r":4.1,"n":81,"h":"매일 11:00 ~ 22:00","u":"https://www.google.com/maps/place/Korea+On+The+Plate/@10.3075471,124.0148145,17z"}],
+  ["cafe","카페 숨 (Café Soom)","막탄 · 마리바고 세이브모어 인근",10.2938295,123.9982891,"₱200~500",["망고 눈꽃빙수","브런치","화덕 피자","코코넛 라떼"],"한국식 빙수와 브런치를 파는 카페. 자정까지 열어요.",{"r":4.6,"n":382,"h":"매일 08:00 ~ 24:00","u":"https://www.google.com/maps/place/Cafe+Soom/@10.2938295,123.9982891,17z"}],
+  ["korean","막탄 낚시터 (무제한 삼겹살)","막탄 · 마리바고 숭(Soong)",10.298033,124.000479,"₱399 무제한",["무제한 삼겹살","김치찌개","낚시 체험","오리구이·장어"],"삼겹살 무제한에 낚시 체험까지 할 수 있는 곳.",{"r":4,"n":186,"h":"매일 10:00 ~ 02:00","u":"https://www.google.com/maps/search/%EB%82%9A%EC%8B%9C%ED%84%B0/@10.298033,124.000479,17z"}],
+  ["korean","삼겹살롱 (Samgyeop Salon)","막탄 뉴타운 LG가든워크",10.307159,124.0096579,"₱500~1,000",["삼겹살 무한리필","부침개","밑반찬","김치찌개"],"고기를 구워 주는 삼겹살 무한리필집.",{"r":4.5,"n":209,"h":"매일 11:00 ~ 22:00","u":"https://www.google.com/maps/search/Samgyeop+Salon+Mactan/@10.307159,124.0096579,17z"}],
+  ["korean","황소막창 (Makchang)","막탄 뉴타운 인근",10.3039277,124.0071594,"₱500~1,000",["소막창·돼지막창","열무국수","김치찌개","삼겹살"],"새벽 4시까지 여는 막창집.",{"r":4.2,"n":476,"h":"매일 ~ 04:00","u":"https://www.google.com/maps/search/Makchang+Mactan/@10.3039277,124.0071594,17z"}],
+  ["korean","송정식당","막탄 · 숭(Soong)",10.3043794,124.0076795,"₱500~1,000",["부산 돼지국밥","닭볶음탕","김치찌개","정식"],"돼지국밥과 집밥 반찬이 나오는 한식당.",{"r":4.1,"n":161,"h":"매일 ~ 21:00","u":"https://www.google.com/maps/search/%EC%86%A1%EC%A0%95%EC%8B%9D%EB%8B%B9+Mactan/@10.3043794,124.0076795,17z"}],
+  ["korean","중국성 (Chung Guk Song)","막탄 · 아구스 바삭(Basak)",10.2860926,123.9700015,"₱500~1,000",["탕수육","간짜장","삼선짬뽕","유린기"],"한국식 중화요리집. 화요일은 쉬어요.",{"r":4.6,"n":148,"h":"수~월 ~ 21:00 (화 휴무)","u":"https://www.google.com/maps/search/%EC%A4%91%EA%B5%AD%EC%84%B1+Mactan/@10.2860926,123.9700015,17z"}],
+  ["local","아프리카 카페 레스토랑 (Africa)","막탄 · 마리곤돈 M-Oil 주유소 앞",10.2744323,123.9739675,"₱500~1,000",["립아이 스테이크","크림·로제 파스타","김치볶음밥·불고기","코코넛 커피"],"스테이크·파스타와 한식 메뉴를 함께 파는 카페 레스토랑.",{"r":4.7,"n":534,"h":"매일 12:00 ~ 21:00","u":"https://www.google.com/maps/place/Africa+cafe+restaurant/@10.2744323,123.9739675,17z"}],
+  ["cafe","니모브루 (Nimo Brew)","막탄 · 숭(Soong)",10.3048377,124.0043385,"₱500~1,000",["트러플 크림 파스타","말차 라떼","화덕 피자","스페셜티 커피"],"파스타·피자도 맛있는 스페셜티 커피 카페.",{"r":4.7,"n":524,"h":"매일 ~ 21:00","u":"https://www.google.com/maps/place/Nimo+Brew/@10.3048377,124.0043385,17z"}],
+  ["korean","마루 (Maru)","막탄 · 제이파크 아일랜드 리조트",10.281567,123.996138,"₱800~1,500",["한식 정식","찌개","고기 요리"],"제이파크 리조트 안 한식당. 점심·저녁 매일 영업해 리조트 투숙객이 들르기 편해요.",{"q":"Maru Korean Restaurant Jpark Island Resort Cebu","r":4.3,"n":50}],
+  ["korean","라 아람 (La Aram)","막탄 · 워터프런트 에어포트 호텔",10.31683,123.977963,"₱500~1,000",["고추장 삼겹살","반찬","찌개"],"공항 근처 호텔 안 캐주얼 한식당. 입국·출국 날 한식이 당길 때 들르기 좋아요.",{"q":"Aram Korean Restaurant Waterfront Airport Hotel Mactan","r":4,"n":2652}],
+  ["korean","카야 (KAYA Korean Restaurant)","막탄 · 라푸라푸",10.298515,123.963818,"₱800~1,500",["숙성 소고기 구이","삼겹살","냉면"],"숙성육 고기구이로 알려진 한식 체인. 양은 적은 편이라는 후기도 있어요.",{"q":"KAYA Korean Restaurant Mactan Town Center","r":4.7,"n":391}],
+  ["club","세부 아이콘 (Cebu Icon)","세부시티 · 카삼바간",10.322319,123.912865,"입장료 현장 확인",["DJ 세트·사운드","새벽 6시까지"],"밤 9시~새벽 6시. 스마트 캐주얼 복장 확인이 엄격해요(모자·운동복·남성 민소매 불가).",{"q":"Cebu Icon nightclub Kasambagan Cebu City","r":3.9,"n":765}],
+  ["club","트레이드마크 바 앤 라운지 (Trademark)","세부시티 · 반일라드 88th Avenue",10.327813,123.909188,"입장료 현장 확인",["힙합 위주","해외 게스트 DJ"],"평일 20시~03시, 주말 21시~04시. 슬리퍼는 피하세요.",{"q":"Trademark Bar & Lounge 88th Avenue Cebu City","r":4.4,"n":144}],
+  ["club","더 디스틸러리 (The Distillery)","세부시티 · 반일라드 크로스로드",10.328352,123.909331,"입장료 현장 확인",["평일 바","주말 DJ 파티"],"평일 18시~03시, 주말 21시~05시. 운동용 반바지·민소매는 피하세요.",{"q":"The Distillery Crossroads Banilad Cebu City","r":4,"n":146}],
+  ["club","소셜 파크 애비뉴 (Social Park Avenue)","세부시티 · 망고 스퀘어",10.310775,123.896116,"입장 무료 추정 (식음료 별도)",["대형 파티 펍","비어가든·전망 덱"],"2025년에 문을 연 약 1,000명 규모의 대형 레스토바. 단체로 놀기 좋아요.",{"q":"Social Park Avenue Mango Square Cebu City","r":4.2,"n":84}],
+  ["local","일라푸티 (Ilaputi)","세부시티",10.318452,123.896237,"₱400~800",["칼로스(소 내장 스튜)","솔티드에그 볶음밥","츄러스"],"20년 넘게 이어진 아시안 퓨전 식당. 칼로스와 츄러스가 유명해요.",{"h":"11:00 ~ 21:00","q":"Ilaputi Cebu City","r":4.4,"n":230}],
+  ["cafe","라비 파리지엔 (La Vie Parisienne)","세부시티 · 라훙 고로르도 애비뉴",10.326213,123.898165,"₱500~1,200",["치즈 플래터","와인","프렌치 베이커리"],"프렌치 베이커리 겸 와인 가든. 치즈와 와인을 곁들인 저녁 자리로 좋아요.",{"q":"La Vie Parisienne Gorordo Cebu City","r":4.3,"n":5311}],
+  ["seafood","STK 타 바이! 파올리토스 (STK ta Bai! Paolito's Seafood House)","세부시티 · 캐피톨 사이트",10.313184,123.890106,"₱400~900",["오징어 구이","레촌 카왈리","해산물 요리"],"오래된 집을 고친 해산물 식당 본점.",{"q":"STK ta Bai Paolito's Seafood House Cebu City","r":4.2,"n":1471}],
+  ["korean","조선갈비 (Chosun Galbi)","세부시티 · IT파크 앞 살리나스 드라이브",10.343584,123.914767,"₱500~800",["무제한 삼겹살","닭고기 구이","반찬"],"삼겹살·밥·반찬 무제한 세트가 저렴한 한식당.",{"q":"Chosun Galbi Cebu City","r":4,"n":488}],
+  ["korean","펄 미트숍 (Pearl Meat Shop)","세부시티 · 반일라드",10.34025,123.911242,"₱600~1,200",["삼겹살","특수 부위","한식 사이드"],"고기 질이 좋다는 평이 많은 한국식 고깃집.",{"q":"Pearl Meat Shop Banilad Cebu City","r":4.1,"n":386}],
+  ["korean","소막 (Somac Korean Restaurant)","세부시티 · 마볼로",10.324692,123.908059,"₱400~800",["치즈 삼겹살","오징어 덮밥","한식 뷔페"],"치즈 삼겹살이 인기인 한식당. SM 시사이드에 뷔페 지점도 있어요.",{"q":"Somac Korean Restaurant Mabolo Cebu City","r":4.4,"n":926}],
+  ["local","CNT 레촌 (CNT Lechon)","세부시티 · 과달루페",10.326163,123.882806,"₱300~600",["레촌","푸소(주먹밥)","레촌 세트"],"껍질이 오래 바삭한 레촌으로 이름난 현지 체인. 본점 평이 더 좋아요.",{"q":"CNT Lechon V Rama Cebu City","r":4.2,"n":585}],
+  ["view","미스터 A (Mr. A Bar & Restaurant)","세부시티 · 부사이 언덕",10.352031,123.889826,"₱400~900",["필리핀 요리","치킨 롤리팝","칵테일"],"부사이 언덕에서 시내 야경을 내려다보는 전망 식당.",{"q":"Mr. A Bar and Restaurant Busay Cebu City","r":4.3,"n":1436}],
+  ["cafe","플린더스 레인 (Flinders Lane Cafe)","세부시티",10.313364,123.896223,"₱300~600",["케이크","커피","브런치"],"틱톡에서 유명해진 감성 카페.",{"h":"09:00 ~ 22:00","q":"Flinders Lane Cafe Cebu City","r":4.6,"n":140}],
+  ["street","풍코풍코 사 푸엔테 (Pungko-Pungko sa Fuente)","세부시티 · 푸엔테 오스메냐",10.311137,123.894064,"₱100~200",["기나봇(돼지 껍질 튀김)","롱가니사","닭튀김"],"쪼그려 앉아 먹는 세부식 길거리 튀김 노점. 사람 많은 곳을 고르세요.",{"q":"Pungko-Pungko sa Fuente Cebu City","r":4.3,"n":2490}],
+  ["korean","미투게더 (Meatogether)","세부시티 · IT파크 센트럴 블록",10.3305,123.90715,"₱600~1,200",["코리안 BBQ","삼겹살","소고기"],"리뷰 5천 개가 넘는 한국식 고기구이집.",{"r":4.9,"n":5207,"q":"Meatogether Ayala Malls Central Bloc Cebu"}],
+  ["local","게리스 그릴 IT파크 (Gerry's Grill)","세부시티 · IT파크",10.33079,123.90704,"₱400~800",["통오징어 구이","시시그","감바스"],"리뷰 1만 2천 개가 넘는 필리핀 그릴 체인 IT파크점.",{"r":4.8,"n":12051,"q":"Gerry's Grill IT Park Cebu"}],
+  ["cafe","스패로우 카페 컬처 (Sparrow Cafe Culture)","세부시티 · IT파크",10.3297,123.90721,"₱200~500",["커피","디저트","브런치"],"IT파크의 평점 높은 카페.",{"r":4.7,"n":938,"q":"Sparrow Cafe Culture Cebu"}],
+  ["cafe","벨+아마데우스 (Bell+Amadeus)","세부시티 · IT파크",10.32826,123.90905,"₱300~600",["브런치","파스타","커피"],"IT파크의 인기 카페 레스토랑.",{"r":4.8,"n":1712,"q":"Bell+Amadeus Cebu"}],
+  ["spot","마젤란 십자가 (Magellan's Cross)","세부시티 · 다운타운",10.293563,123.901955,"무료",["십자가 정자","천장 벽화"],"1521년 마젤란이 세운 십자가를 모신 세부 상징.",{"q":"Magellan's Cross Cebu","r":4.4,"n":12409,"u":"https://maps.google.com/?cid=2620745587914958587"}],
+  ["spot","산토니뇨 성당 (Basilica del Santo Niño)","세부시티 · 다운타운",10.294109,123.902106,"무료",["산토니뇨상","촛불 기도"],"필리핀에서 가장 오래된 성당 중 하나.",{"q":"Basilica Minore del Santo Nino Cebu","r":4.7,"n":8935,"u":"https://maps.google.com/?cid=7389286130491075626"}],
+  ["spot","산 페드로 요새 (Fort San Pedro)","세부시티 · 다운타운",10.292457,123.905636,"₱30",["성벽 산책","정원"],"스페인 시대 삼각형 요새.",{"q":"Fort San Pedro Cebu","r":4.2,"n":8185,"u":"https://maps.google.com/?cid=14806423460367083778"}],
+  ["spot","템플 오브 레아 (Temple of Leah)","세부시티 · 부시",10.368861,123.873254,"₱100",["그리스풍 신전","야경"],"그리스 신전 같은 건축물, 세부 야경 데이트 명소.",{"q":"Temple of Leah Cebu","r":4.2,"n":10734,"u":"https://maps.google.com/?cid=16874630803308957682"}],
+  ["spot","시라오 플라워 가든 (Sirao Flower Garden)","세부시티 · 부시",10.406158,123.865842,"₱100",["셀로시아 꽃밭","포토존"],"'세부의 리틀 암스테르담' 꽃밭 포토존.",{"q":"Sirao Flower Garden Cebu","r":4.3,"n":3873}],
+  ["spot","도교 사원 (Taoist Temple)","세부시티 · 비벌리힐스",10.334248,123.887984,"무료",["중국식 사원","계단"],"비벌리힐스 언덕의 화려한 도교 사원.",{"q":"Cebu Taoist Temple","r":4.3,"n":2204,"u":"https://maps.google.com/?cid=18068250425487870343"}],
+  ["spot","SM 시사이드 (SM Seaside City)","세부시티 · SRP",10.281848,123.88158,"무료",["대형 쇼핑몰","루프탑 정원"],"바다 옆 대형 몰, 일몰 산책.",{"q":"SM Seaside City Cebu","r":4.6,"n":14368,"u":"https://maps.google.com/?cid=9707088392750253140"}],
+  ["korean","다인 (Da-In Korean)","라훅",10.329256,123.902292,"₱400~800",["한식"],"한식당.",{"q":"Da-In Korean","r":4.7,"n":811,"u":"https://maps.google.com/?cid=8166763151079643600"}],
+  ["cafe","탬프 카페 라훅 (Tamp Cafe Lahug)","라훅",10.331346,123.899976,"₱200~400",["커피","브런치"],"라훅 카페.",{"q":"Tamp Cafe Lahug","r":4.6,"n":505,"u":"https://maps.google.com/?cid=17317331190166432077"}],
+  ["local","서카 1900 (Circa 1900)","세부시티",10.326956,123.900056,"₱500~1,000",["필리핀·양식"],"옛 저택을 개조한 레스토랑.",{"q":"Circa 1900","r":4.5,"n":1034,"u":"https://maps.google.com/?cid=3933905383216100487"}],
+  ["local","코코 세부 (Coco Cebu)","막탄",10.31046,124.022098,"₱400~800",["필리핀 요리"],"막탄 필리핀 레스토랑.",{"q":"Coco Cebu","r":4.6,"n":1382,"u":"https://maps.google.com/?cid=6999692771681064331"}],
+  ["view","스케이프 스카이덱 (Scape Skydeck)","막탄",10.323418,123.972875,"₱500~1,000",["요리","칵테일"],"바다 전망 루프탑.",{"q":"Scape Skydeck","r":4.4,"n":1217,"u":"https://maps.google.com/?cid=12716839544722587026"}],
+  ["seafood","더 크랩 (The Crab)","막탄",10.282821,123.99314,"₱800~1,500",["크랩 요리"],"크랩 요리집.",{"q":"The Crab","r":4.6,"n":523,"u":"https://maps.google.com/?cid=5757552554106262314"}],
+  ["view","아주르 비치클럽 (Azure Beach Club)","막탄",10.295959,124.015088,"₱500~1,000",["요리","칵테일"],"막탄 비치클럽.",{"q":"Azure Beach Club","r":4.4,"n":724,"u":"https://maps.google.com/?cid=6160668581743583715"}],
+  ["seafood","에이스 크랩 (ACECRAB Cebu)","막탄",10.293297,123.998083,"₱800~1,500",["크랩 요리"],"크랩 전문점.",{"q":"ACECRAB Cebu","r":4.5,"n":1564,"u":"https://maps.google.com/?cid=16152118980194139771"}],
+  ["korean","예가 (Yega Korea)","막탄",10.324211,123.977656,"₱400~800",["고기구이"],"막탄 한식 고깃집.",{"q":"Yega Korea","r":4.6,"n":408,"u":"https://maps.google.com/?cid=14351194910199214340"}],
+  ["seafood","마리나 시뷰 (Marina Seaview)","막탄",10.328185,123.975893,"₱400~800",["해산물"],"바다 전망 필리핀 식당.",{"q":"Marina Seaview","r":4.4,"n":802,"u":"https://maps.google.com/?cid=9899543587653649630"}],
+  ["cafe","굿 컵 커피 (Good Cup Coffee)","세부시티",10.306816,123.896808,"₱150~300",["커피"],"세부시티 카페.",{"q":"Good Cup Coffee","r":4.8,"n":659,"u":"https://maps.google.com/?cid=9522847695298067296"}],
+  ["cafe","타이트로프 커피 (Tightrope Coffee)","마볼로",10.322748,123.913031,"₱150~300",["커피"],"스페셜티 카페.",{"q":"Tightrope Coffee","r":4.5,"n":431,"u":"https://maps.google.com/?cid=8674411954514121372"}],
+  ["cafe","카페 게오르그 (Cafe Georg)","IT파크",10.329772,123.90975,"₱200~400",["커피","디저트"],"IT파크 카페.",{"q":"Cafe Georg","r":4.5,"n":727,"u":"https://maps.google.com/?cid=444211806102703813"}],
+  ["korean","더 삼겹 31 (The Samgyup 31)","세부시티",10.319477,123.90481,"₱500~900",["삼겹살"],"세부 삼겹살집.",{"q":"The Samgyup 31","r":4.8,"n":1212,"u":"https://maps.google.com/?cid=3778208134648109065"}],
+  ["korean","용궁리 김치마을 (Yonggungri)","세부시티",10.344092,123.912229,"₱300~600",["치킨","김치찌개"],"한식당.",{"q":"Yonggungri","r":4.8,"n":669,"u":"https://maps.google.com/?cid=7088065023131132457"}],
+  ["korean","서울 코리안 그릴 (Seoul Korean Grill)","세부시티",10.318536,123.90516,"₱500~900",["고기구이"],"한식 고깃집.",{"q":"Seoul Korean Grill","r":4.6,"n":1481,"u":"https://maps.google.com/?cid=6157750694490797459"}],
+  ["korean","통양 SM 시사이드 (Tong Yang)","SM 시사이드",10.28007,123.881539,"₱700~1,000",["샤부샤부·그릴 뷔페"],"그릴·샤부 무한리필.",{"q":"Tong Yang","r":4.8,"n":2620,"u":"https://maps.google.com/?cid=6886704941414954497"}],
+  ["seafood","타이거크랩 (Tiger Crab Cebu)","세부시티",10.33969,123.925247,"₱800~1,500",["크랩 요리"],"크랩 전문점.",{"q":"Tiger Crab Cebu","r":4.8,"n":576,"u":"https://maps.google.com/?cid=10162887239992196384"}],
+  ["view","란타우 일 코르소 (Lantaw Il Corso)","SRP",10.267733,123.879765,"₱400~800",["필리핀 요리"],"바다 옆 필리핀 레스토랑.",{"q":"Lantaw Il Corso","r":4.5,"n":3099,"u":"https://maps.google.com/?cid=17209518394196259950"}]
+ ]},
+ {id:"boracay", name:"보라카이", country:"필리핀", center:[11.962,121.927], zoom:14, places:[
+  ["seafood","디탈리파파 (D'Talipapa)","스테이션 2",11.958077,121.928033,"₱600~1,500",["직접 고른 해산물","갈릭버터 새우","크랩","망고 셰이크"],"수산시장에서 해산물을 사서 옆 식당에 조리를 맡기는 보라카이 명소. 조리비는 kg당 따로 받습니다.",{"q":"D'Talipapa Boracay"}],
+  ["local","스모크 레스토랑 (Smoke Resto)","스테이션 2 · 디몰",11.962304,121.926383,"₱200~400",["비프 칼데레타","치킨 아도보","판싯"],"디몰 안 가성비 필리핀 가정식. 부담 없이 한 끼 먹기 좋아요.",{"q":"Smoke Resto Boracay","r":4.3,"n":510}],
+  ["view","아리아 (Aria Cucina Italiana)","스테이션 2 · 디몰 비치프런트",11.961668,121.924655,"₱800~1,500",["화덕 피자","해산물 파스타","젤라또"],"해변 쪽 테라스에서 먹는 이탈리안. 저녁 해변 산책 코스와 묶기 좋아요.",{"q":"Aria Cucina Italiana Boracay","r":4.1,"n":2226}],
+  ["local","시마 그릭 타베르나 (Cyma)","스테이션 2 · 디몰",11.961974,121.925407,"₱600~1,200",["플레이밍 치즈(사가나키)","기로스","그릭 샐러드"],"불 쇼를 하며 내주는 치즈 요리로 유명한 그리스 식당.",{"q":"Cyma Boracay","r":4.1,"n":1308}],
+  ["view","스파이더 하우스 (Spider House)","디니위드 비치",11.976948,121.910694,"₱600~1,200",["칵테일","필리핀 요리","샌드위치"],"바위 절벽에 걸린 대나무 레스토랑. 다이빙 포인트가 있어 일몰 명소로 유명해요.",{"q":"Spider House Boracay","r":4.2,"n":353}],
+  ["view","도스 메스티소스 (Dos Mestizos)","스테이션 2",11.970069,121.918762,"₱800~1,500",["파에야","감바스","상그리아"],"보라카이에서 오래된 스페인 레스토랑. 파에야는 시간이 걸려 미리 주문하는 게 좋아요.",{"q":"Dos Mestizos Boracay","r":4.3,"n":1233}],
+  ["cafe","레모니 카페 (Lemoni Café)","스테이션 2 · 디몰",11.961932,121.925104,"₱300~600",["레몬 머랭 타르트","브런치","레모네이드"],"레몬 디저트와 브런치로 인기인 디몰의 작은 카페.",{"q":"Lemoni Café Boracay","r":4.5,"n":1061}],
+  ["cafe","리얼 커피 앤 티 (Real Coffee & Tea)","스테이션 2 비치",11.960244,121.925358,"₱200~400",["칼라만시 머핀","커피","브런치"],"칼라만시 머핀이 보라카이 기념품처럼 유명한 해변 카페.",{"q":"Real Coffee & Tea Boracay","r":4.3,"n":1394}],
+  ["cafe","써니 사이드 카페 (Sunny Side Café)","스테이션 3",11.953139,121.929598,"₱400~700",["칼라만시 팬케이크","브런치 플레이트","스무디"],"조용한 스테이션 3의 해변 브런치 카페. 아침 일찍 가면 한적해요.",{"q":"Sunny Side Café Boracay","r":4.5,"n":1893}],
+  ["cafe","조나스 프루트 셰이크 (Jonah's)","스테이션 1",11.965091,121.923996,"₱150~300",["망고 셰이크","바나나 초코 셰이크","샌드위치"],"보라카이 망고 셰이크 하면 떠오르는 곳. 화이트비치 산책 중 들르기 좋아요.",{"q":"Jonah's Boracay","r":4.3,"n":1184}],
+  ["street","노니스 (Nonie's)","스테이션 2",11.952227,121.92987,"₱400~800",["건강식 볼","비건 메뉴","칵테일"],"현지 식재료로 만드는 건강한 퓨전 요리. 채식 메뉴도 많아요.",{"q":"Nonie's Boracay","r":4.6,"n":1204}],
+  ["cafe","코코마마 (Coco Mama)","스테이션 2 · 디몰",11.962442,121.925572,"₱200~350",["코코넛 아이스크림","코코넛 셰이크"],"코코넛 껍질에 담아 주는 아이스크림으로 유명한 디저트 가게. 더운 낮에 딱이에요.",{"q":"Coco Mama Boracay","r":4.4,"n":1204}],
+  ["local","합찬 (Hap Chan)","스테이션 2",11.958437,121.926353,"₱300~700",["딤섬","완탕면","칠리 크랩"],"늦게까지 여는 중식당. 필리핀 음식이 물릴 때 무난한 선택이에요.",{"q":"Hap Chan Boracay","r":4.1,"n":161}],
+  ["view","올레 스페인 타파스 (Olé)","스테이션 1",11.961908,121.924848,"₱600~1,200",["타파스","파에야","상그리아"],"화이트비치 스테이션 1의 해변 앞 스페인 레스토랑. 노을 보며 타파스를 즐기기 좋아요.",{"q":"Olé Boracay","r":3.5,"n":343}],
+  ["street","푸카 비치 그릴 노점","푸카 쉘 비치",11.994664,121.912198,"₱300~600",["해산물 바비큐","코코넛","망고 셰이크"],"섬 북쪽 푸카 비치의 간이 식당들. 투어나 트라이시클로 갔다가 해변에서 간단히 먹기 좋아요.",{"q":"푸카 비치 그릴 노점 Boracay","r":4.5,"n":2433}],
+  ["korean","샤브칸 (Shabu Khan)","스테이션 2 · 망고 빌딩 (디몰 근처)",11.962363,121.927219,"₱800~1,200",["무제한 삼겹살·소고기","샤브샤브","한식 뷔페"],"고기구이와 샤브샤브를 무제한으로 먹는 한식 뷔페. 밤 12시까지 열어요.",{"q":"Shabu Khan Boracay"}],
+  ["club","에픽 (Epic Boracay)","스테이션 2 · 디몰 앞 해변",11.961424,121.924759,"입장 무료 (행사일 유료 가능)",["낮 레스토랑·밤 클럽","EDM·Top40"],"보라카이 대표 댄스클럽. 밤이 되면 테이블을 치우고 댄스플로어로 바뀌어요.",{"q":"Epic Boracay Station 2","r":4.2,"n":2850}],
+  ["club","서머 플레이스 (Summer Place)","스테이션 2 · 디몰 인근 해변",11.95995,121.925599,"입장료 현장 확인",["오픈에어 댄스플로어","EDM"],"밤 11시 이후에 가장 붐벼요. 20시~04시.",{"q":"Summer Place Boracay","r":4.3,"n":727}],
+  ["club","파라우 비치 클럽 (Paraw Beach Club)","스테이션 1",11.967143,121.920469,"₱200~500",["약 1,000명 규모","해변 바로 앞"],"하우스 음악 파티로 추천되는 비치 클럽. 새벽 3시까지.",{"q":"Paraw Beach Club Boracay","r":4.2,"n":658}],
+  ["club","엑시트 바 (Exit Bar)","스테이션 2",11.962015,121.9242,"입장 무료 추정 (음료 별도)",["저렴한 술","DJ·로컬 밴드"],"배낭여행자들이 모이는 바. 자정 넘으면 자리 잡기 어려워요.",{"q":"Exit Bar Boracay","r":4.6,"n":552}],
+  ["seafood","더 피그 아웃 비스트로 (The Pig Out Bistro)","스테이션 1",11.965315,121.923365,"₱600~1,200",["굴 요리","갈릭 조개","해산물 플래터"],"굴과 갈릭 조개 평이 특히 좋은 스테이션 1 인기 식당.",{"h":"07:00 ~ 22:00","q":"The Pig Out Bistro Boracay","r":4.6,"n":1402}],
+  ["seafood","날카 씨푸드 (Nalka Seafood)","화이트비치",11.964244,121.922745,"₱800~1,500",["참치 구이","대하","굴 그라탱"],"바닷가 해산물·오이스터 바. 주말엔 해산물 뷔페를 해요.",{"q":"Nalka Seafood and Oyster Bar Boracay","r":4.5,"n":1270}],
+  ["view","차차스 비치 카페 (Cha Cha's Beach Cafe)","스테이션 2 · 코스트 보라카이",11.957525,121.926929,"₱500~1,000",["칵테일","브런치","파스타"],"화이트비치 정면 선셋 명당. 오후 3~8시 해피아워 칵테일 1+1.",{"h":"06:00 ~ 24:00","q":"Cha Cha's Beach Cafe Boracay","r":4.2,"n":1137}],
+  ["korean","돈누 (Donenoo)","스테이션 1",11.965258,121.923515,"₱600~1,000",["볏짚 통삼겹살","된장찌개","냉면"],"볏짚에 훈연한 통삼겹살로 알려진 고깃집.",{"q":"Donenoo Boracay","r":4.8,"n":3841}],
+  ["local","게리스 그릴 (Gerry's Grill)","스테이션 2",11.95757,121.92666,"₱400~800",["통오징어 구이","시즐링 감바스","시시그"],"필리핀식 그릴 요리 대표 체인.",{"q":"Gerry's Grill Boracay","r":4.6,"n":7353}],
+  ["street","아이 러브 백야드 BBQ (I Love Backyard BBQ)","디몰",11.961922,121.925167,"₱300~800",["베이비백 립","그릴 소시지","돼지 바비큐"],"립이 간판인 가성비 바비큐집. 성수기 저녁엔 줄이 길어요.",{"q":"I Love Backyard BBQ Boracay","r":3.9,"n":1070}],
+  ["seafood","마마스 피시 하우스 (Mama's Fish House)","디니위드 비치",11.977073,121.911771,"₱500~1,000",["참치 스테이크","생선 구이","새우 샐러드"],"한적한 디니위드 해변의 생선 요리집.",{"q":"Mama's Fish House Boracay","r":4.6,"n":376}],
+  ["view","아플라야 비치 바 (Aplaya Beach Bar)","스테이션 1",11.964081,121.923019,"₱500~1,000",["칵테일","바 안주","피자"],"조용한 쪽 해변에서 선셋 보며 한잔하기 좋은 비치바.",{"q":"Aplaya Beach Bar Boracay","r":4.5,"n":2025}],
+  ["local","무니무니 (Muni-Muni)","스테이션 1~2 화이트비치",11.96345,121.92322,"₱500~1,000",["필리핀 요리","시푸드","칵테일"],"구글 리뷰 4천 개가 넘는 화이트비치 인기 식당.",{"r":4.8,"n":4148,"q":"Muni-Muni Boracay"}],
+  ["local","수보 (Subo Boracay)","스테이션 2~3",11.95595,121.92861,"₱400~800",["필리핀 컴포트 푸드","레촌 카왈리","망고 디저트"],"현지 음식을 깔끔하게 내는 인기 필리핀 식당.",{"r":4.8,"n":4180,"q":"Subo Boracay"}],
+  ["view","레드 코코넛 (Red Coconut Restaurant)","스테이션 2 비치",11.96224,121.92422,"₱600~1,200",["시푸드","필리핀 요리","칵테일"],"해변 바로 앞에서 식사할 수 있는 비치프런트 레스토랑.",{"r":4.7,"n":1562,"q":"Red Coconut Restaurant Boracay"}],
+  ["korean","꽐라 한식당 (Quara Korean Restaurant)","스테이션 2~3",11.95899,121.92906,"₱500~1,000",["삼겹살","찌개","한식 안주"],"구글 평점 4.8의 한식당.",{"r":4.8,"n":1510,"q":"Quara Korean Restaurant Boracay"}],
+  ["korean","디토 (Ditto Korean Restaurant)","스테이션 2 메인로드",11.96236,121.92722,"₱500~900",["한식 정식","찌개","고기 요리"],"평점 높은 스테이션 2의 한식당.",{"r":4.8,"n":437,"q":"Ditto resto Boracay korean restaurant"}],
+  ["street","백 비치 버거 (Back Beach Burgers)","불라복 쪽",11.96405,121.92594,"₱300~500",["수제 버거","감자튀김","셰이크"],"리뷰 2천 개가 넘는 수제 버거집.",{"r":4.8,"n":2266,"q":"Back Beach Burgers Boracay"}],
+  ["cafe","카페 마루하 (Cafe Maruja)","스테이션 3",11.95364,121.9292,"₱300~600",["브런치","커피","디저트"],"스테이션 3 쪽 인기 브런치 카페.",{"r":4.5,"n":1650,"q":"Cafe Maruja Boracay"}],
+  ["seafood","스파이스버드 (SpiceBird)","디몰",11.961836,121.924786,"₱800~1,200",["칠리크랩","피리피리 치킨","그릴 플래터"],"피리피리 그릴 전문점, 칠리크랩도 인기.",{"q":"SpiceBird D'Mall Boracay","r":4.5,"n":1160,"u":"https://maps.google.com/?cid=6242460294281879661"}],
+  ["local","카스바 (Kasbar)","스테이션 1",11.971466,121.916724,"₱400~700",["치킨 랩","비프 케밥","모로칸 플래터"],"모로코풍 요리 전문점.",{"q":"Kasbar Station 1 Boracay","r":4.7,"n":1573,"u":"https://maps.google.com/?cid=940190057834912930"}],
+  ["local","하라안 (Haraan)","스테이션 2",11.955057,121.928371,"₱300~500",["치킨 페초","이나살","갈릭라이스"],"일롱고식 치킨 이나살이 대표.",{"q":"Haraan Boracay","r":4.7,"n":2449,"u":"https://maps.google.com/?cid=8616609962244189737"}],
+  ["view","더 루프 레스토바 (The Ruf Resto Bar)","불라복",11.965349,121.926707,"₱600~1,000",["칵테일","버거","그릴"],"호텔 루프탑 수영장 레스토랑, 선셋 뷰.",{"q":"The Ruf Resto Bar Boracay","r":4.3,"n":43,"u":"https://maps.google.com/?cid=7663902404497126028"}],
+  ["cafe","리틀 웨이브 카페 (Little Wave Cafe)","스테이션 2",11.968679,121.919273,"₱250~400",["데스 크림","라떼","페이스트리"],"에스프레소+커스터드 '데스 크림'으로 유명.",{"q":"Little Wave Cafe Boracay","r":4.3,"n":147,"u":"https://maps.google.com/?cid=12753584281722693339"}],
+  ["cafe","커피 스트롤 (Coffee Stroll)","스테이션 2",11.968699,121.919209,"₱200~350",["라떼","콜드브루","페이스트리"],"보라카이 커피숍 추천 리스트 단골.",{"q":"Coffee Stroll Boracay","r":4.9,"n":27,"u":"https://maps.google.com/?cid=14442628809739828511"}],
+  ["cafe","하우스 브루 카페 (House Brew Cafe)","스테이션 2",11.962557,121.924063,"₱200~350",["라떼","아이스커피","디저트"],"보라카이 커피숍 추천 리스트 단골.",{"q":"House Brew Cafe Boracay","r":4.3,"n":190,"u":"https://maps.google.com/?cid=9430704215396419022"}],
+  ["cafe","나기사 카페 (Nagisa Cafe)","스테이션 3",11.948881,121.931243,"₱300~500",["일식 덮밥","커피","디저트"],"한국 블로그에서 호평받는 일식 카페.",{"q":"Nagisa Boracay Cafe","r":4.1,"n":449,"u":"https://maps.google.com/?cid=2105465244474252174"}],
+  ["cafe","카페 델 솔 (Cafe del Sol)","디몰",11.961714,121.924613,"₱250~450",["아이스커피","프라페","파스타"],"디몰 한가운데 사진 찍기 좋은 카페.",{"q":"Cafe del Sol Boracay","r":4.2,"n":714,"u":"https://maps.google.com/?cid=2435386072119534486"}],
+  ["cafe","칼마 카페 (Calma Cafe)","스테이션 2",11.960334,121.932597,"₱300~500",["커피","브런치","칵테일"],"아침 커피부터 해변 칵테일까지.",{"q":"Calma Cafe Boracay","r":4.7,"n":779,"u":"https://maps.google.com/?cid=9134823892431429"}],
+  ["cafe","토탈리 바나나스 (Totally Bananas)","스테이션 2",11.965292,121.926482,"₱200~400",["바나나 치즈케이크","바나나 소프트아이스크림","에스프레소"],"바나나 디저트 전문 카페.",{"q":"Totally Bananas Boracay","r":4.7,"n":236,"u":"https://maps.google.com/?cid=10018425910244537933"}],
+  ["street","할로망고 (Halomango)","디몰",11.962803,121.925933,"₱150~250",["망고 할로할로","망고 셰이크","망고 빙수"],"오픈 전부터 줄 서는 망고 디저트집.",{"q":"Halomango Boracay","r":4.3,"n":1809,"u":"https://maps.google.com/?cid=7313101548454511675"}],
+  ["street","멀리스 바비큐 (Merly's BBQ)","스테이션 1",11.964471,121.922706,"₱50~150",["초리버거","바비큐 꼬치","밥"],"1988년부터 영업한 원조 초리버거집.",{"q":"Merly's chori burger Boracay","r":4.2,"n":51,"u":"https://maps.google.com/?cid=16038816028272769425"}],
+  ["street","메제 랩 (Meze Wrap)","스테이션 2",11.963758,121.925981,"₱200~350",["케밥 랩","팔라펠","후무스"],"저렴한 지중해식 랩 가성비 맛집.",{"q":"Meze Wrap Boracay","r":4.5,"n":1183,"u":"https://maps.google.com/?cid=5144716209785638213"}],
+  ["seafood","호이 팡가 (Hoy Panga)","스테이션 2",11.960651,121.925205,"₱300~500",["참치턱 구이","참치 시시그","참치 시니강"],"다바오식 참치턱 구이 전문점.",{"q":"Hoy Panga Boracay","r":4.2,"n":267,"u":"https://maps.google.com/?cid=8570845493290987106"}],
+  ["seafood","레드크랩 (Redcrab Boracay)","스테이션 2",11.964102,121.92597,"₱1,000~1,800",["칠리크랩","버터갈릭 새우","크랩라이스"],"살이 꽉 찬 칠리크랩으로 호평.",{"q":"Redcrab Boracay","r":4.5,"n":771,"u":"https://maps.google.com/?cid=10183671210612028083"}],
+  ["seafood","점보크랩 (Jumbo Crab Boracay)","스테이션 2",11.962026,121.927295,"₱1,000~2,000",["블랙페퍼 크랩","랍스터 사시미","칠리크랩"],"블랙페퍼 크랩이 호평, 가격대는 높은 편.",{"q":"Jumbo Crab Boracay","r":4.5,"n":841,"u":"https://maps.google.com/?cid=14312015504289650069"}],
+  ["local","메사 (Mesa Filipino Moderne)","스테이션 2",11.958763,121.926206,"₱500~800",["크리스피 파타","칼데레타","시니강"],"모던 필리핀 요리.",{"q":"Mesa Filipino Moderne Boracay","r":4.1,"n":427,"u":"https://maps.google.com/?cid=14201774913110382614"}],
+  ["view","빈타나 (Vintana)","샹그릴라",11.986921,121.907308,"₱1,500~2,500",["룸피아","연어 시니강","필리핀 코스"],"샹그릴라 리조트의 필리핀 레스토랑.",{"q":"Vintana Shangri-La Boracay","r":4.6,"n":226,"u":"https://maps.google.com/?cid=6627693084813797964"}],
+  ["view","치링기토 바이 바르시노 (Chiringuito by Barcino)","스테이션 1",11.975394,121.918401,"₱800~1,500",["타파스","파에야","상그리아"],"스페인 체인의 비치 콘셉트 매장.",{"q":"Chiringuito by Barcino Boracay","r":4.6,"n":14,"u":"https://maps.google.com/?cid=13565538103808790843"}],
+  ["view","프라이데이스 (Fridays Boracay)","스테이션 1",11.97243,121.916166,"₱1,200~2,000",["테마 디너","칵테일","해산물"],"불쇼와 테마 디너가 있는 리조트 비치 레스토랑.",{"q":"Fridays Boracay","r":4.2,"n":139,"u":"https://maps.google.com/?cid=5820235588541297982"}],
+  ["view","디니비치 바 (DiniBeach Bar)","디니위드 비치",11.976271,121.912235,"₱500~900",["칵테일","필리핀 요리","피자"],"조용한 디니위드 해변 바.",{"q":"DiniBeach Boracay","r":4.7,"n":586,"u":"https://maps.google.com/?cid=15918653850934605324"}],
+  ["local","아일랜드 이자카야 (Island Izakaya)","스테이션 2",11.955047,121.931628,"₱600~1,000",["야키토리","돈부리","하이볼"],"노니스 그룹의 이자카야.",{"q":"Island Izakaya Boracay","r":4.6,"n":129,"u":"https://maps.google.com/?cid=13327576422666844636"}],
+  ["club","바투타 (Battuta Speakeasy)","스테이션 1",11.964052,121.923035,"₱600~1,000",["시그니처 칵테일","위스키","바 스낵"],"보라카이 첫 스피크이지 바.",{"q":"Battuta Boracay","r":5.0,"n":224,"u":"https://maps.google.com/?cid=11585186623013621868"}],
+  ["club","더 불라바 (The Bulabar)","불라복",11.965227,121.928889,"₱500~900",["칵테일","퓨전 요리","맥주"],"카이트서핑 해변의 비치 바.",{"q":"The Bulabar Boracay","r":4.6,"n":78,"u":"https://maps.google.com/?cid=8166190953903109505"}],
+  ["club","로스 인디오스 브라보스 (Los Indios Bravos)","스테이션 1",11.971051,121.91817,"₱400~800",["크래프트 맥주","족발","펍 푸드"],"필리핀 크래프트 맥주 개스트로펍.",{"q":"Los Indios Bravos Boracay","r":4.3,"n":548,"u":"https://maps.google.com/?cid=10803145551493125693"}],
+  ["spot","화이트 비치 (White Beach)","스테이션 1~3",11.952444,121.929614,"무료",["선셋","파라우 세일링"],"보라카이를 대표하는 4km 백사장, 선셋 명소.",{"q":"White Beach Boracay Station 2","r":4.6,"n":2939,"u":"https://maps.google.com/?cid=4917457344593196210"}],
+  ["spot","윌리스 록 (Willy's Rock)","스테이션 1",11.968225,121.918713,"무료",["성모상 바위","사진"],"화이트 비치의 상징 바위, 일몰 사진 명소.",{"q":"Willy's Rock Boracay","r":4.6,"n":1460,"u":"https://maps.google.com/?cid=11756540478453161572"}],
+  ["spot","푸카 셸 비치 (Puka Shell Beach)","섬 북쪽",11.994664,121.912198,"무료",["조용한 해변","수영"],"조개껍데기 해변, 한적한 데이트 코스.",{"q":"Puka Shell Beach Boracay","r":4.5,"n":2433,"u":"https://maps.google.com/?cid=3341578129462757940"}],
+  ["spot","루호산 전망대 (Mount Luho)","섬 동쪽",11.976878,121.928789,"₱120",["360도 섬 전망"],"보라카이에서 가장 높은 전망대.",{"q":"Mount Luho View Deck Boracay","r":3.8,"n":241,"u":"https://maps.google.com/?cid=3453492538013988461"}],
+  ["spot","디니위드 비치 (Diniwid Beach)","스테이션 1 북쪽",11.976295,121.911668,"무료",["작은 만","선셋"],"화이트 비치 북쪽 조용한 작은 해변.",{"q":"Diniwid Beach Boracay","r":4.5,"n":2494,"u":"https://maps.google.com/?cid=11338223564412897110"}],
+  ["spot","불라복 비치 (Bulabog Beach)","섬 동쪽",11.969268,121.927311,"무료",["카이트서핑 구경"],"카이트서핑의 성지인 동쪽 해변.",{"q":"Bulabog Beach Boracay","r":4.3,"n":568,"u":"https://maps.google.com/?cid=3064532139371220294"}],
+  ["local","살사 퓨전 (Salsa Fusion)","스테이션 2",11.965125,121.923349,"₱400~700",["퓨전 요리"],"스테이션 2 퓨전 레스토랑.",{"q":"Salsa Fusion","r":4.7,"n":563,"u":"https://maps.google.com/?cid=3342495714613910838"}],
+  ["seafood","퍼시 씨푸드 (Percy Seafood)","스테이션 1",11.968343,121.91944,"₱500~1,000",["해산물 요리"],"해산물 식당.",{"q":"Percy Seafood","r":4.6,"n":567,"u":"https://maps.google.com/?cid=11454413806269826128"}],
+  ["local","핀 앤 포 (Phin & Pho)","스테이션 1",11.968954,121.919675,"₱300~500",["쌀국수","반미"],"베트남 쌀국수집.",{"q":"Phin & Pho","r":4.7,"n":603,"u":"https://maps.google.com/?cid=10282187436558709286"}],
+  ["cafe","스무스 보라카이 (Smooth Boracay)","스테이션 1",11.966851,121.920633,"₱300~600",["커피","브런치"],"리뷰 3천 개 카페 레스토랑.",{"q":"Smooth Boracay","r":4.7,"n":3221,"u":"https://maps.google.com/?cid=681188143805774564"}],
+  ["club","투 브라운 보이즈 (Two Brown Boys)","스테이션 2",11.964616,121.926905,"₱200~500",["맥주","칵테일"],"해변 바.",{"q":"Two Brown Boys","r":4.5,"n":618,"u":"https://maps.google.com/?cid=490186248416673525"}],
+  ["local","비스트로 데 자미 (Bistro des Amis)","스테이션 3",11.949121,121.931326,"₱500~900",["프렌치 비스트로"],"평점 4.9 해변 비스트로.",{"q":"Bistro des Amis","r":4.9,"n":1015,"u":"https://maps.google.com/?cid=15656223753926898165"}],
+  ["view","에잇 바이 더 비치 (8 Eight by the Beach)","스테이션 3",11.95239,121.929982,"₱400~800",["요리","칵테일"],"해변 앞 레스토랑.",{"q":"8 Eight by the Beach","r":4.6,"n":416,"u":"https://maps.google.com/?cid=11543950056550800178"}],
+  ["local","주그바 그릴 (Zugba Grill House)","스테이션 2",11.964301,121.926492,"₱300~600",["그릴 요리"],"레이크타운 그릴집.",{"q":"Zugba Grill House","r":4.8,"n":985,"u":"https://maps.google.com/?cid=246371412120081642"}],
+  ["korean","원샷 보라카이 (One Shot Boracay)","스테이션 2",11.962358,121.926936,"₱400~800",["한식","고기구이"],"한식당.",{"q":"One Shot Boracay","r":4.7,"n":417,"u":"https://maps.google.com/?cid=2753533333822231031"}],
+  ["korean","미담정 (Midamjeong)","스테이션 2",11.962459,121.927091,"₱400~800",["한식"],"한식당.",{"q":"Midamjeong","r":4.4,"n":620,"u":"https://maps.google.com/?cid=10864728116815407627"}],
+  ["korean","케이 삼겹 하우스 (K-samqyup house)","스테이션 2",11.961773,121.925155,"₱500~900",["삼겹살"],"삼겹살집.",{"q":"K-samqyup house","r":4.7,"n":533,"u":"https://maps.google.com/?cid=6315059096304987074"}],
+  ["cafe","카페 샤인 (Cafe Shine)","스테이션 1",11.974117,121.918533,"₱200~400",["커피","디저트"],"평점 4.9 카페.",{"q":"Cafe Shine","r":4.9,"n":431,"u":"https://maps.google.com/?cid=2745305435220337038"}],
+  ["cafe","스무스 카페 앳 애틱 (Smooth Cafe at Attic)","불라복",11.962259,121.931153,"₱200~400",["커피","브런치"],"불라복 카페.",{"q":"Smooth Cafe at Attic","r":4.8,"n":611,"u":"https://maps.google.com/?cid=7940056417466738164"}],
+  ["cafe","블랙피시 커피 (Blackfish Coffee)","스테이션 2",11.964692,121.922641,"₱150~300",["커피"],"커피 바.",{"q":"Blackfish Coffee","r":4.6,"n":434,"u":"https://maps.google.com/?cid=433162984396903484"}],
+  ["cafe","갓 소울 (Got Soul Boracay)","스테이션 1",11.967123,121.920535,"₱200~400",["커피","브런치"],"감성 카페.",{"q":"Got Soul Boracay","r":4.7,"n":880,"u":"https://maps.google.com/?cid=7485217312315463834"}],
+  ["seafood","킹 쉬림프 (King Shrimp Boracay)","스테이션 2",11.963689,121.927142,"₱600~1,200",["새우 요리","게 요리"],"한국인 많이 가는 해산물집.",{"q":"King Shrimp Boracay","r":4.7,"n":562,"u":"https://maps.google.com/?cid=17685240272095495135"}],
+  ["seafood","사바비 (Sababi)","스테이션 2",11.958724,121.928457,"₱500~1,000",["해산물 요리"],"해산물 식당.",{"q":"Sababi","r":4.5,"n":420,"u":"https://maps.google.com/?cid=13824805775246899623"}]
+ ]},
+ {id:"bohol", name:"보홀", country:"필리핀", center:[9.58,123.84], zoom:11, places:[
+  ["view","보홀 비 팜 (Bohol Bee Farm)","팡라오 · 다우이스",9.575738,123.827111,"₱400~900",["플라워 샐러드","꿀 아이스크림","호박빵"],"유기농 농장 레스토랑. 바다 절벽 뷰와 꽃잎 샐러드가 유명하고 기념품 쇼핑도 가능해요.",{"q":"Bohol Bee Farm Bohol","r":4.4,"n":4434}],
+  ["local","로복 강 크루즈 뷔페 (Loboc River Cruise)","로복",9.634797,124.029825,"₱600~900",["필리핀식 뷔페","라이브 음악"],"강 위를 천천히 오가며 점심 뷔페를 먹는 보홀 대표 코스. 초콜릿힐 투어와 함께 가요.",{"q":"Loboc River Cruise Bohol","r":4.4,"n":7074}],
+  ["seafood","알로나 비치 시푸드 (Alona Beach)","팡라오 · 알로나 비치",9.548555,123.774032,"₱600~1,500",["그릴 해산물","오징어 구이","갈릭 새우"],"알로나 해변가에 저녁마다 해산물을 진열해 두고 골라서 구워 주는 식당들이 모여 있어요.",{"q":"Alona Beach Bohol","r":4,"n":2345}],
+  ["local","파약 (Payag)","탁빌라란 (본점)",9.638953,123.857978,"₱300~600",["치킨 이나살","시시그","칼데레타"],"대나무 오두막 분위기의 필리핀 음식점. 가성비가 좋아 여행자들이 많이 찾아요.",{"q":"Payag Bohol","r":4.1,"n":346}],
+  ["local","제라다스 (Gerarda's)","탁빌라란 시티",9.643073,123.858186,"₱300~600",["치킨 아도보","크리스피 파타","레체 플란"],"탁빌라란 시내의 오래된 가정식 레스토랑. 오래된 집을 개조한 분위기가 좋아요.",{"q":"Gerarda's Bohol","r":4.4,"n":557}],
+  ["cafe","샤카 (Shaka Bohol)","팡라오",9.553137,123.773613,"₱300~500",["스무디 볼","비건 버거","콜드브루"],"서핑 감성의 건강식 카페. 스무디 볼이 예쁘게 나와 사진 찍기 좋아요.",{"q":"Shaka Bohol Bohol","r":4.5,"n":1978}],
+  ["street","주세페 피자 (Giuseppe Pizzeria)","팡라오 · 알로나 로드",9.557937,123.774905,"₱500~900",["화덕 피자","라자냐","티라미수"],"이탈리아인 오너가 운영하는 정통 피자집. 필리핀 음식이 질릴 때 들르기 좋아요.",{"q":"Giuseppe Pizzeria Bohol","r":4.3,"n":1341}],
+  ["view","트루디스 플레이스 (Trudi's Place)","팡라오 · 알로나 비치",9.548293,123.771487,"₱300~600",["필리핀 요리","해산물","맥주"],"탁빌라란 바닷가에서 노을을 보며 식사할 수 있는 소박한 로컬 식당.",{"q":"Trudi's Place Bohol","r":3.9,"n":370}],
+  ["street","알로나 비치 야간 노점","팡라오 · 알로나 비치 입구",9.547886,123.770853,"₱100~300",["꼬치 바비큐","망고","할로할로"],"알로나 비치 입구 쪽 길거리 먹거리. 저녁 산책하며 간단히 먹기 좋아요.",{"q":"알로나 비치 야간 노점 Bohol"}],
+  ["local","초콜릿힐 전망대 식당","카르멘 · 초콜릿힐 콤플렉스",9.798644,124.167464,"₱200~500",["필리핀 요리","스낵","음료"],"초콜릿힐 투어 중 점심이나 쉬어 가기 좋은 전망대 안 식당.",{"q":"초콜릿힐 전망대 식당 Bohol","r":4.5,"n":10567}],
+  ["korean","바우 (Barwoo)","팡라오 · 타왈라",9.551383,123.767542,"₱500~1,000",["커리 새우","돼지갈비","해산물 볶음밥"],"한식을 열대 스타일로 낸 아시안 비스트로. 현지 교민들도 즐겨 찾아 붐빌 수 있어요.",{"q":"Barwoo Panglao Bohol","r":4.4,"n":2320}],
+  ["korean","우베코 (Ubeco)","팡라오 · 다나오",9.575717,123.750458,"₱300~600",["한식 컴포트 푸드","커피","블렌드 음료"],"한국인 셰프가 운영하는 알로나 비치 근처 카페 겸 식당. 수요일은 쉬어요.",{"q":"Ubeco Panglao Bohol","r":4.7,"n":2148}],
+  ["club","피나렐라 비치 클럽 (Pinarella Bay)","팡라오 · 알로나 비치 인근",9.551248,123.772425,"평소 무료 (DJ 이벤트 날 유료)",["댄스플로어","게스트 DJ"],"알로나 일대에서 늦게까지 여는 몇 안 되는 곳. 금·토가 가장 활발해요.",{"q":"Pinarella Bay Panglao Bohol","r":4.1,"n":55}],
+  ["club","알루나 비치 라운지 (Aluna Beach Lounge)","팡라오 · 알로나 비치",9.548653,123.77286,"입장 무료 (음료 별도)",["매일 밤 DJ","해변 라운지"],"클럽보다는 라운지형 해변 바. 오후 해피아워가 있어요.",{"q":"Aluna Beach Lounge Alona Beach Panglao","r":4.1,"n":267}],
+  ["club","알리아헤일리 레게 바 (Reggae Bar AliaHailey)","팡라오 · 알로나 비치",9.548176,123.771919,"입장 무료 (음료 별도)",["레게 음악","신청곡 가능"],"소박한 해변 레게 바. 보홀은 대부분 새벽 1~2시면 문을 닫아요.",{"q":"Reggae Bar AliaHailey Alona Beach Panglao","r":3.7,"n":35}],
+  ["local","갈릭 앤 레몬 (Garlic 'n Lemon Bistro)","팡라오",9.55218,123.774363,"₱400~800",["갈릭버터 새우","레드커리","코코넛 수프"],"동남아풍 비스트로. 점심·저녁 사이 쉬는 시간이 있어요.",{"h":"11:40~15:00, 17:30~21:00","q":"Garlic n Lemon Bistro Panglao","r":4.7,"n":3054}],
+  ["seafood","프론 팜 (Prawn Farm)","탁빌라란 · 아일랜드 시티 몰",9.656166,123.870026,"₱500~1,000",["새우 요리","해산물 플래터","시니강"],"공항·시내 동선에 넣기 좋은 몰 안 해산물집.",{"q":"Prawn Farm Island City Mall Tagbilaran","r":4.2,"n":960}],
+  ["korean","쿠야 레스토랑 (Kuya Restaurant)","팡라오 · 다나오",9.566863,123.756148,"₱500~900",["무한 삼겹살","현지식 양념 삼겹살","반찬"],"깔라만시·레몬그라스 양념 삼겹살 무한 세트.",{"q":"Kuya Restaurant Panglao","r":4.3,"n":129}],
+  ["korean","마시써요 K-BBQ (Mashisseoyo K-BBQ)","탁빌라란",9.654497,123.87058,"₱400~700",["삼겹살","K-BBQ 세트","반찬"],"탁빌라란의 삼겹살 맛집.",{"q":"Mashisseoyo K-BBQ Tagbilaran","r":4,"n":45}],
+  ["view","리나우 펄 레스토랑 (Linaw Beach Resort)","팡라오 · 다나오 비치",9.54797,123.751447,"₱700~1,500",["해산물","필리핀 요리","칵테일"],"해변 바로 앞 선셋 리조트 레스토랑.",{"q":"Linaw Beach Resort Panglao","r":4.4,"n":776}],
+  ["cafe","탬퍼 커피 (Tamper Coffee and Brunch)","팡라오 · 알로나",9.55546,123.774696,"₱300~600",["올데이 브런치","에스프레소 스무디","커피"],"올데이 브런치 카페.",{"q":"Tamper Coffee and Brunch Panglao","r":4.8,"n":351}],
+  ["cafe","가브로슈 (Gavroche)","팡라오 · 알로나 비치",9.551146,123.772355,"₱250~500",["크루아상","커피","아침 세트"],"아침 먹기 좋은 프렌치 베이커리 카페.",{"q":"Gavroche Panglao","r":4.2,"n":666}],
+  ["local","크리 레스토랑 (KRI Restaurant)","팡라오",9.56428,123.76227,"₱500~1,000",["퓨전 아시안","시푸드","스테이크"],"구글 평점 4.9, 리뷰 2,500개가 넘는 팡라오 인기 레스토랑.",{"r":4.9,"n":2539,"q":"KRI Restaurant Panglao"}],
+  ["local","마할로 (Mahalo Restaurant)","팡라오 · 알로나",9.55094,123.77003,"₱400~800",["포케 볼","필리핀 요리","스무디"],"알로나 근처 평점 높은 캐주얼 레스토랑.",{"r":4.8,"n":1091,"q":"Mahalo Restaurant Panglao"}],
+  ["seafood","넘버원 씨푸드 (No.1 Seafood Restaurant)","팡라오 · 알로나",9.54993,123.77196,"₱500~1,200",["해산물 구이","갈릭 새우","크랩"],"알로나 근처 평점 4.8의 해산물 식당.",{"r":4.8,"n":1200,"q":"No.1 Seafood Restaurant Panglao"}],
+  ["local","레커 가든 (Lekker Garden)","팡라오 · 알로나",9.55205,123.77763,"₱400~800",["인터내셔널 요리","버거","샐러드"],"정원 분위기의 평점 높은 레스토랑.",{"r":4.7,"n":759,"q":"Lekker Garden Panglao"}],
+  ["local","시사 비스트로 (Sisa Bistro)","팡라오",9.56358,123.77502,"₱400~800",["모던 필리핀 요리","파스타","디저트"],"평점 4.7의 비스트로.",{"r":4.7,"n":615,"q":"Sisa Bistro Panglao"}],
+  ["view","바닐라 스카이 (Vanilla Sky Restaurant)","팡라오 · 알로나 언덕",9.55055,123.7667,"₱500~1,000",["필리핀 요리","칵테일","디저트"],"높은 곳에서 바다를 내려다보는 전망 레스토랑.",{"r":4.5,"n":592,"q":"Vanilla Sky Restaurant Panglao"}],
+  ["seafood","점보크랩 (Jumbo Crab Bohol)","팡라오",9.553594,123.77375,"₱1,000~1,800",["칠리크랩","크랩 크림 파스타","가리비"],"게를 직접 고르고 소스를 선택.",{"q":"Jumbo Crab Panglao","r":4.6,"n":2836,"u":"https://maps.google.com/?cid=10608120805891582291"}],
+  ["seafood","레드크랩 (Red Crab Bohol)","탁빌라란",9.551683,123.767436,"₱1,000~1,800",["칠리크랩","블랙페퍼 크랩","갈릭버터 새우"],"수조에서 게를 직접 고르는 곳.",{"q":"Red Crab Bohol Tagbilaran","r":4.7,"n":3288,"u":"https://maps.google.com/?cid=1293699731213940588"}],
+  ["seafood","시쿠 (Seaku)","팡라오 · 타왈라",9.559035,123.775342,"₱1,000~1,800",["키닐라우","참치턱 구이","해산물 그릴"],"2025년 오픈한 해산물 그릴·와인 레스토랑.",{"q":"Seaku Panglao","r":4.9,"n":682,"u":"https://maps.google.com/?cid=8253144987828452709"}],
+  ["local","원더랜드 타이 (Wonderland Thai)","팡라오",9.557116,123.774847,"₱500~800",["팟타이","그린커리","연어"],"블로그에서 자주 꼽히는 태국 식당.",{"q":"Wonderland Thai Panglao","r":4.7,"n":1206,"u":"https://maps.google.com/?cid=12519586284442435323"}],
+  ["local","치도 카페 (Chido Cafe)","탁빌라란",9.627709,123.878047,"₱300~500",["커리","스페인풍 요리","비건 메뉴"],"보헤미안 분위기, 비건 대응 가능.",{"q":"Chido Cafe Tagbilaran","r":4.7,"n":320,"u":"https://maps.google.com/?cid=5516743650125572782"}],
+  ["cafe","오버그로운 카페 (Overgrown Cafe)","팡라오 · 타왈라",9.552276,123.774308,"₱250~450",["플랫화이트","스무디볼","라떼"],"플랫화이트로 호평받는 카페.",{"q":"Overgrown Cafe Panglao","r":4.8,"n":1515,"u":"https://maps.google.com/?cid=12098589488626258028"}],
+  ["cafe","커먼 크루 (Common Crew Cafe)","팡라오",9.567286,123.785327,"₱250~450",["스페셜티 커피","브런치","디저트"],"트로피컬 인더스트리얼 인테리어 카페.",{"q":"Common Crew Panglao","r":4.7,"n":364,"u":"https://maps.google.com/?cid=1295240446396989803"}],
+  ["cafe","더 글리브 커피 (The Glebe Coffee)","팡라오",9.551124,123.772363,"₱200~350",["라떼","아포가토","페이스트리"],"보홀 커피 맛집으로 꼽히는 곳.",{"q":"The Glebe Coffee Panglao","r":4.5,"n":390,"u":"https://maps.google.com/?cid=1779493986588102156"}],
+  ["cafe","아티피카 (Atypika)","알로나",9.594789,123.794757,"₱200~400",["커피","브런치","디저트"],"알로나 커피 맛집.",{"q":"Atypika Panglao","r":4.9,"n":104,"u":"https://maps.google.com/?cid=5066570745575452243"}],
+  ["cafe","커피 포 야 (Coffee For Ya)","알로나",9.550907,123.769501,"₱250~450",["스페셜티 커피","헬시 브런치","스무디"],"스페셜티 커피와 건강한 브런치.",{"q":"Coffee For Ya Panglao","r":4.9,"n":372}],
+  ["cafe","나무 커피 앤 브런치 (NAMOO Coffee)","팡라오",9.554403,123.762743,"₱250~450",["라떼","브런치 플레이트","디저트"],"한국 카페 감성의 미니멀 인테리어.",{"q":"NAMOO Coffee Brunch Panglao","r":4.8,"n":1245,"u":"https://maps.google.com/?cid=18407682365580802215"}],
+  ["view","미스트 카페 (Mist Cafe)","팡라오 · 다나오",9.550673,123.764061,"₱400~700",["파스타","커피","칵테일"],"행잉체어와 선셋 정원 포토스팟.",{"q":"Mist Cafe Danao Panglao","r":4.2,"n":2454,"u":"https://maps.google.com/?cid=16195274508880548442"}],
+  ["view","라 바라 (La Vara)","팡라오 · 돌호",9.587482,123.726599,"₱500~900",["아시안 퓨전","해산물","칵테일"],"선셋 바로 앞 야외 레스토랑.",{"q":"La Vara Doljo Panglao","r":4.5,"n":900,"u":"https://maps.google.com/?cid=10680173097248822470"}],
+  ["view","라임 리조트 선셋 라운지 (LIME Resort Bohol)","팡라오",9.607457,123.76528,"₱600~1,200",["칵테일","바 스낵","와인"],"라임 리조트의 선셋 라운지.",{"q":"LIME Resort Bohol Sunset Lounge","r":4.8,"n":530,"u":"https://maps.google.com/?cid=9955997998739292382"}],
+  ["korean","돈 팡라오 (Don Panglao)","팡라오",9.551705,123.767465,"₱800~1,200",["삼겹살","K-BBQ","한식 반찬"],"프리미엄 K-BBQ.",{"q":"Don Panglao Korean BBQ","r":4.8,"n":663,"u":"https://maps.google.com/?cid=14671086521910905173"}],
+  ["local","마미 레티 그릴 (Mamie Letty Grill)","카르멘",9.823488,124.196764,"₱200~400",["그릴 요리","필리핀 요리","밥"],"초콜릿힐스 근처 인기 식당.",{"q":"Mamie Letty Carmen Bohol","r":4.4,"n":65,"u":"https://maps.google.com/?cid=11193123342184048780"}],
+  ["local","사리마녹 (Sarimanok Inn & Resto)","로복",9.645579,124.027435,"₱250~450",["필리핀 가정식","그릴","밥"],"로복강 옆 소박한 식당.",{"q":"Sarimanok Loboc","r":4.3,"n":255,"u":"https://maps.google.com/?cid=12323186500853724470"}],
+  ["spot","초콜릿 힐스 (Chocolate Hills)","카르멘",9.798644,124.167464,"₱100",["전망대","ATV"],"1,200여 개 언덕이 펼쳐진 보홀 대표 명소.",{"q":"Chocolate Hills Complex Carmen Bohol","r":4.5,"n":10568,"u":"https://maps.google.com/?cid=17911844314922320816"}],
+  ["spot","안경원숭이 보호구역 (Tarsier Sanctuary)","코렐라",9.690783,123.952689,"₱150",["안경원숭이 관찰"],"세계에서 가장 작은 영장류를 보는 보호구역.",{"q":"Philippine Tarsier Sanctuary Corella","r":4.3,"n":4115,"u":"https://maps.google.com/?cid=13806867898948297271"}],
+  ["spot","인공 숲 (Bilar Man-made Forest)","빌라르",9.667214,124.084517,"무료",["마호가니 숲길 드라이브"],"빽빽한 마호가니 나무 터널 드라이브 명소.",{"q":"Bilar Man Made Forest","r":4.4,"n":2342,"u":"https://maps.google.com/?cid=17263380812877518177"}],
+  ["spot","바클라욘 성당 (Baclayon Church)","바클라욘",9.622624,123.912219,"₱50",["산호석 성당","박물관"],"1727년 산호석으로 지은 성당.",{"q":"Baclayon Church Bohol","r":4.4,"n":2819,"u":"https://maps.google.com/?cid=16351107231334839369"}],
+  ["spot","혈맹 기념비 (Blood Compact Shrine)","탁빌라란",9.627316,123.878766,"무료",["동상","바다 전망"],"스페인-보홀 혈맹을 기념한 해안 동상.",{"q":"Blood Compact Shrine Bohol","r":3.9,"n":2471,"u":"https://maps.google.com/?cid=2055684704290104951"}],
+  ["spot","히나그다난 동굴 (Hinagdanan Cave)","다우이스",9.625477,123.800945,"₱75",["동굴 수영"],"천장 구멍으로 빛이 드는 동굴 호수.",{"q":"Hinagdanan Cave Dauis","r":4.1,"n":5096,"u":"https://maps.google.com/?cid=3323239460273409702"}],
+  ["spot","두말루안 비치 (Dumaluan Beach)","팡라오 · 비킨",9.556588,123.805318,"₱25",["백사장","수영"],"알로나보다 한적한 넓은 백사장.",{"q":"Dumaluan Beach Panglao","r":4.3,"n":776,"u":"https://maps.google.com/?cid=17422026937466245535"}],
+  ["cafe","버즈 카페 (The Buzzz Cafe)","팡라오 · 돌호",9.588024,123.725646,"₱200~400",["허니 아이스크림","샐러드","허니 음료"],"보홀 비 팜에서 운영하는 카페. 꿀·우베 아이스크림 추천.",{"q":"The Buzzz Cafe by Bohol Bee Farm","r":4.1,"n":670,"u":"https://maps.google.com/?cid=7013430238364753461"}],
+  ["seafood","타라나 씨푸드 (Tarana Seafood)","알로나",9.547871,123.770143,"₱500~1,000",["해산물 그릴"],"알로나 해산물 식당.",{"q":"Tarana Seafood","r":4.5,"n":537,"u":"https://maps.google.com/?cid=6362504760675029363"}],
+  ["view","오아시스 비치클럽 (Oasis Beach Club)","알로나",9.548567,123.772847,"₱400~900",["요리","칵테일"],"알로나 해변 레스토랑.",{"q":"Oasis Beach Club","r":4.7,"n":1279,"u":"https://maps.google.com/?cid=1858484908098969500"}],
+  ["local","라빙 마아요 (Labing Maayo)","알로나",9.553799,123.773717,"₱300~500",["필리핀 요리"],"필리핀 식당.",{"q":"Labing Maayo","r":4.7,"n":440,"u":"https://maps.google.com/?cid=471097328390280399"}],
+  ["local","호세 팡라오 (Jose Panglao)","알로나",9.554273,123.773896,"₱300~600",["필리핀 요리"],"모던 필리핀 레스토랑.",{"q":"Jose Panglao","r":4.6,"n":828,"u":"https://maps.google.com/?cid=5846299744850792532"}],
+  ["club","패디스 아이리시 펍 (Paddy's Irish Pub)","알로나",9.54988,123.771678,"₱300~600",["맥주","펍 푸드"],"평점 4.9 펍.",{"q":"Paddy's Irish Pub","r":4.9,"n":2388,"u":"https://maps.google.com/?cid=4428954784840305728"}],
+  ["local","드렁크 스킬렛 (Drunk Skillet)","탁빌라란",9.632573,123.867151,"₱300~600",["스테이크","그릴"],"탁빌라란 스테이크집.",{"q":"Drunk Skillet","r":4.7,"n":651,"u":"https://maps.google.com/?cid=5186921947345573398"}],
+  ["korean","삼겹 살로살로 (Samgyup Salo-Salo)","탁빌라란",9.64561,123.857832,"₱400~700",["삼겹살"],"평점 5.0 삼겹살집.",{"q":"Samgyup Salo-Salo","r":5.0,"n":432,"u":"https://maps.google.com/?cid=426165368495363138"}],
+  ["cafe","자라스 카페 (Zara's Cafe)","다우이스",9.613688,123.859862,"₱150~300",["커피"],"카페.",{"q":"Zara's Cafe","r":4.6,"n":505,"u":"https://maps.google.com/?cid=1153041436735489799"}],
+  ["cafe","더 달다 카페 (The Dalda Cafe)","팡라오",9.586386,123.765887,"₱150~300",["과일 주스","망고"],"과일가게 겸 카페.",{"q":"The Dalda Cafe","r":4.9,"n":422,"u":"https://maps.google.com/?cid=17352595623266335143"}],
+  ["cafe","크레이즈 아티잔 카페 (CRAZE Artisan Cafe)","팡라오",9.558614,123.774913,"₱200~400",["커피","디저트"],"평점 4.9 카페.",{"q":"CRAZE Artisan Cafe","r":4.9,"n":1915,"u":"https://maps.google.com/?cid=6456993001398134156"}],
+  ["cafe","슬로타이드 커피 (Slotide Coffee)","팡라오",9.550381,123.756239,"₱150~300",["커피"],"카페.",{"q":"Slotide Coffee","r":4.9,"n":655,"u":"https://maps.google.com/?cid=9906903012054345344"}],
+  ["cafe","커피 레이터 (Coffee L8ter)","알로나",9.553014,123.773552,"₱150~300",["커피"],"알로나 커피숍.",{"q":"Coffee L8ter","r":4.9,"n":481,"u":"https://maps.google.com/?cid=12847156680701256716"}],
+  ["cafe","독도 카페 (dokdo Cafe)","알로나",9.549712,123.771736,"₱150~300",["커피","빙수"],"알로나 한국 카페.",{"q":"dokdo Cafe","r":4.8,"n":1077}],
+  ["view","카마야 (Kamaya Restaurant & Café)","팡라오",9.549433,123.755273,"₱400~800",["퓨전 요리"],"평점 4.9 레스토랑.",{"q":"Kamaya Restaurant & Café","r":4.9,"n":1156,"u":"https://maps.google.com/?cid=16524749332978708542"}],
+  ["korean","하누리 그릴 (Hanuri Grill)","알로나",9.551573,123.772159,"₱400~800",["고기구이"],"한식당.",{"q":"Hanuri Grill","r":4.5,"n":627,"u":"https://maps.google.com/?cid=6209016633186337542"}],
+  ["korean","쿤스 스틱 앤 볼 (Kun's Stick and Bowl)","팡라오",9.564731,123.780704,"₱300~600",["고기구이"],"한식 고기구이.",{"q":"Kun's Stick and Bowl","r":4.6,"n":589,"u":"https://maps.google.com/?cid=16050232081157521806"}],
+  ["local","레드하우스 샤부샤부 (Red House Shabu)","팡라오",9.559138,123.775407,"₱400~800",["대만식 샤부샤부"],"평점 4.9 샤부샤부.",{"q":"Red House Shabu","r":4.9,"n":1738,"u":"https://maps.google.com/?cid=11765162055871968040"}],
+  ["seafood","몬스터크랩 (MONSTER CRAB Bohol)","팡라오",9.561642,123.776917,"₱800~1,500",["크랩 요리"],"크랩 전문점.",{"q":"MONSTER CRAB Bohol","r":4.7,"n":1745,"u":"https://maps.google.com/?cid=8294326522343140388"}],
+  ["seafood","킹스크랩 (King's Crab Bohol)","팡라오",9.55765,123.758376,"₱800~1,500",["크랩 요리"],"크랩 전문점.",{"q":"King's Crab Bohol","r":4.8,"n":507,"u":"https://maps.google.com/?cid=15097513364013832345"}],
+  ["view","마레아 알프레스코 (Marea Al Fresco)","팡라오 · 돌호",9.588313,123.731276,"₱600~1,200",["해산물"],"바다 앞 야외 레스토랑.",{"q":"Marea Al Fresco","r":4.8,"n":464,"u":"https://maps.google.com/?cid=11437973951310797056"}],
+  ["club","문릿 (Moonlit)","알로나",9.550775,123.770361,"₱300~600",["칵테일"],"알로나 바.",{"q":"Moonlit","r":4.8,"n":775,"u":"https://maps.google.com/?cid=9985685714286840976"}],
+  ["seafood","엠 마리네라 (M.Marinera)","알로나",9.549493,123.777534,"₱800~1,500",["해산물 요리"],"고급 해산물 레스토랑.",{"q":"M.Marinera","r":4.7,"n":481,"u":"https://maps.google.com/?cid=15481216897738479441"}]
+ ]},
+ {id:"bangkok", name:"방콕", country:"태국", center:[13.742,100.53], zoom:12, places:[
+  ["street","제이파이 (Jay Fai)","프라나콘 · 마하차이 로드",13.752591,100.504819,"฿1,000~1,500",["크랩 오믈렛","똠얌 볶음면","크랩 커리"],"미쉐린 1스타 길거리 식당. 대기가 매우 길어 예약하거나 오픈 전부터 줄을 서야 해요.",{"q":"Jay Fai Bangkok","r":3.6,"n":5183}],
+  ["street","팁싸마이 팟타이 (Thipsamai)","프라나콘 · 마하차이 로드",13.752798,100.504823,"฿150~300",["달걀 감싼 팟타이","새우 팟타이","오렌지 주스"],"방콕에서 가장 유명한 팟타이 집. 생오렌지 주스도 꼭 시켜 보세요.",{"q":"Thipsamai Bangkok","r":4.2,"n":12772}],
+  ["street","나이몽 호이텃 (Nai Mong Hoi Tod)","차이나타운",13.742195,100.510739,"฿100~200",["굴 전(호이텃)","홍합 전"],"바삭한 굴전 한 가지로 유명한 차이나타운 노포.",{"q":"Nai Mong Hoi Tod Bangkok","r":4.3,"n":2255}],
+  ["seafood","티앤케이 시푸드 (T&K Seafood)","차이나타운 · 야와랏",13.740078,100.510636,"฿500~1,000",["새우 구이","뿌팟퐁커리","조개 볶음"],"초록 셔츠 직원들로 유명한 야와랏 길거리 해산물집. 저녁에 길가 테이블에서 먹는 맛이 있어요.",{"q":"T&K Seafood Bangkok","r":4.1,"n":3787}],
+  ["seafood","솜분 시푸드 (Somboon Seafood)","수라웡 (지점 여러 곳)",13.728241,100.526632,"฿600~1,200",["뿌팟퐁커리 원조","새우 구이","모닝글로리 볶음"],"뿌팟퐁커리(게 커리)의 원조로 알려진 곳. 여러 지점이 있어요.",{"q":"Somboon Seafood Bangkok","r":4.2,"n":6777}],
+  ["local","크루아 압손 (Krua Apsorn)","프라나콘 · 딘소 로드",13.755215,100.501655,"฿300~600",["게살 오믈렛","게살 노란커리","똠얌꿍"],"태국 왕실 요리사 출신이 운영하던 가정식 맛집. 게살 요리가 대표 메뉴예요.",{"q":"Krua Apsorn Bangkok","r":4.3,"n":3999}],
+  ["local","솜땀 누아 (Som Tam Nua)","시암 스퀘어 쏘이 5",13.744407,100.534298,"฿200~400",["솜땀","프라이드 치킨","무양(돼지 목살 구이)"],"시암 쇼핑 중 들르기 좋은 이산 음식점. 매운 정도를 꼭 말하세요.",{"q":"Som Tam Nua Bangkok","r":4.4,"n":3770}],
+  ["local","왓타나 파닛 (Wattana Panich)","에까마이",13.734182,100.587647,"฿150~300",["50년 넘게 끓인 소고기 국수","소고기 찜"],"수십 년간 이어 끓인 육수로 유명한 소고기 국수 노포.",{"q":"Wattana Panich Bangkok","r":4.2,"n":4927}],
+  ["local","꼬앙 카오만까이 (Go-Ang Pratunam)","프라뚜남",13.749586,100.542089,"฿60~150",["카오만까이(닭고기 덮밥)","닭 국물"],"분홍 유니폼으로 유명한 닭고기 덮밥 집. 빠르고 저렴하게 한 끼 해결할 수 있어요.",{"q":"Go-Ang Pratunam Bangkok","r":4.2,"n":7357}],
+  ["view","살라 라따나꼬신 (Sala Rattanakosin)","왓아룬 맞은편 · 타 티엔",13.745271,100.490912,"฿800~1,500",["태국 요리","칵테일"],"강 건너 왓아룬이 정면으로 보이는 루프탑. 해 질 녘에 예약하고 가세요.",{"q":"Sala Rattanakosin Bangkok","r":4.2,"n":1966}],
+  ["view","버티고 (Vertigo)","사톤 · 반얀트리 61층",13.723565,100.539605,"฿1,500+",["칵테일","그릴 요리"],"반얀트리 호텔 꼭대기 오픈에어 루프탑. 복장 규정(슬리퍼·민소매 불가)이 있어요.",{"q":"Vertigo Bangkok","r":4.3,"n":4401}],
+  ["street","쩟페어 야시장 (Jodd Fairs)","랏차다",13.76792,100.571198,"฿200~500",["렝쌥(뼈찜)","꼬치","망고 디저트"],"방콕 대표 야시장. 산처럼 쌓아 주는 렝쌥(돼지 등뼈 똠얌)이 명물이에요.",{"q":"Jodd Fairs Bangkok","r":4.2,"n":17242}],
+  ["cafe","매와리 망고밥 (Mae Varee)","통로",13.724018,100.579332,"฿100~200",["망고 스티키 라이스","망고"],"망고 찹쌀밥 테이크아웃 맛집. 통로역 바로 앞이라 들르기 쉬워요.",{"q":"Mae Varee Bangkok","r":4.3,"n":3676}],
+  ["street","피오 똠얌 국수 (Pe Aor)","펫차부리 쏘이 5",13.755884,100.529435,"฿150~400",["똠얌 국수","새우·해산물 토핑"],"진한 크림 똠얌 국수로 유명한 집. 큼직한 새우 토핑 메뉴가 인기예요.",{"q":"Pe Aor Bangkok","r":4.3,"n":3461}],
+  ["street","꾸어이짭 나이엑 (Kuay Jab Nai Ek)","차이나타운 · 야와랏",13.740105,100.509937,"฿80~200",["꾸어이짭(후추 국물 쌀국수)","크리스피 포크"],"후추 향 진한 롤 쌀국수 꾸어이짭으로 유명한 차이나타운 노포.",{"q":"Kuay Jab Nai Ek Bangkok","r":4.4,"n":5038}],
+  ["street","짜뚜짝 주말시장 (Chatuchak)","짜뚜짝",13.799781,100.550425,"฿100~400",["코코넛 아이스크림","빠에야","꼬치"],"주말에만 여는 초대형 시장. 쇼핑하며 먹거리 노점을 돌기 좋아요. 아침 일찍 가야 덜 더워요.",{"q":"Chatuchak Bangkok","r":4.4,"n":57181}],
+  ["street","쑥시암 (SookSiam · 아이콘시암)","짜오프라야 강변 · 아이콘시암 G층",13.72682,100.51029,"฿100~300",["태국 지역 음식","국수","디저트"],"태국 각 지방 길거리 음식을 에어컨 나오는 실내에 모아 둔 푸드홀.",{"q":"SookSiam · 아이콘시암 Bangkok"}],
+  ["local","폴로 프라이드 치킨 (Polo Fried Chicken)","룸피니 · 쏘이 폴로",13.73228,100.54605,"฿200~400",["마늘 프라이드 치킨","쏨땀","찹쌀밥"],"바삭한 마늘 튀김을 올린 치킨으로 오래 사랑받은 집.",{"q":"Polo Fried Chicken Bangkok"}],
+  ["view","아시아티크 (Asiatique)","짜오프라야 강변",13.70416,100.50271,"฿300~1,000",["강변 레스토랑","길거리 음식","맥주"],"강변 야시장 겸 쇼핑몰. 관람차와 강 야경을 보며 저녁 먹기 좋아요. 사판탁신에서 무료 셔틀 보트가 있어요.",{"q":"Asiatique Bangkok"}],
+  ["view","스카이 바 (Sky Bar · 르부아)","실롬 · 르부아 63층",13.72129,100.51687,"฿1,500+",["시그니처 칵테일"],"영화 촬영지로 유명한 돔 루프탑 바. 복장 규정이 엄격하고 음료 가격이 높아요.",{"q":"Sky Bar · 르부아 Bangkok"}],
+  ["cafe","망고 탱고 (Mango Tango)","아시아티크 지점",13.70348,100.50344,"฿150~300",["망고 탱고 세트","망고 푸딩","망고 스티키 라이스"],"망고 디저트 전문점. 아시아티크 야시장 구경 중 들르기 좋아요.",{"q":"Mango Tango Asiatique Bangkok"}],
+  ["korean","두레 (Doorae)","코리아타운 · 수쿰빗 플라자 (쏘이 12)",13.73836,100.55818,"฿400~800",["김치찌개","순두부찌개","불고기"],"코리아타운 대표 한식당. 3층까지 있어도 늘 대기가 있을 만큼 인기예요. 아속·나나역에서 걸어갈 수 있어요.",{"q":"Doo Rae Korean Restaurant Sukhumvit Plaza Bangkok"}],
+  ["korean","아리랑 (Arirang)","코리아타운 · 수쿰빗 플라자",13.738493,100.558054,"฿500~1,000",["삼겹살","소갈비","된장찌개"],"코리아타운에서 가장 인기 있는 고깃집으로 꼽히는 곳.",{"q":"Arirang Korean Restaurant Sukhumvit Plaza Bangkok","r":4.6,"n":560}],
+  ["korean","일미정 (Il Mi Jung)","코리아타운 · 수쿰빗 플라자",13.737786,100.557907,"฿400~700",["고기 무제한","삼계탕"],"고기 뷔페로 알려진 곳. 삼계탕도 추천 메뉴예요.",{"q":"Il Mi Jung Sukhumvit Plaza Bangkok","r":4.8,"n":4117}],
+  ["korean","명가 (Myeong Ga)","코리아타운 · 수쿰빗 플라자",13.738279,100.557894,"฿300~600",["찌개","비빔밥","고기구이"],"코리아타운에서 저렴한 편인데 맛은 좋다는 평이 많은 곳.",{"q":"Myeong Ga Korean Restaurant Sukhumvit Plaza Bangkok","r":4.8,"n":3243}],
+  ["club","오닉스 (Onyx)","RCA (로열 시티 애비뉴)",13.751974,100.575001,"입장 약 ฿500",["EDM·커머셜 하우스","대형 조명·사운드"],"21:30~04시. 태국 클럽 순위 상위권 단골.",{"q":"Onyx Bangkok RCA","r":4.2,"n":2351}],
+  ["club","루트 66 (Route 66)","RCA (로열 시티 애비뉴)",13.751484,100.575332,"입장료 현장 확인",["메인 홀 힙합","룸별 태국 팝·트랜스"],"21시~04시. 룸마다 음악이 다른 RCA 대표 대형 클럽.",{"q":"Route 66 Club RCA Bangkok","r":4,"n":2760}],
+  ["club","보이드 클럽 (VOID Club)","RCA 일대",13.75349,100.573606,"입장 약 ฿500",["일렉트로닉·빅룸"],"21시~03:30. 정통 EDM을 원하면 추천.",{"q":"VOID Club Bangkok RCA","r":4.8,"n":2493}],
+  ["club","싱싱 시어터 (Sing Sing Theater)","수쿰윗 소이 45",13.728252,100.573501,"평소 무료 (게스트 DJ 날 유료)",["중국풍 인테리어·공연","하우스·테크하우스"],"21시~ 늦게까지, 일·월 휴무. 스마트 캐주얼 복장 규정이 있어요.",{"q":"Sing Sing Theater Sukhumvit 45 Bangkok","r":4.3,"n":1462}],
+  ["club","슈가 클럽 (Sugar Club)","수쿰윗 소이 11",13.743007,100.556516,"여 ฿200 · 남 ฿300~400 (음료 1잔 포함)",["힙합·R&B","외국인 관광객 많음"],"22시~04시. EDM은 안 틀어요.",{"q":"Sugar Club Sukhumvit 11 Bangkok","r":4.1,"n":2102}],
+  ["club","무인 (MUIN)","통로 · 돈키 몰 5층",13.730862,100.585808,"입장료 현장 확인",["구역별 EDM·힙합·테크노"],"21시~03:45. 쇼핑몰 안 대형 클럽.",{"q":"MUIN Bangkok Donki Mall Thonglor","r":4.6,"n":1657}],
+  ["street","제오쭐라 (Jeh O Chula)","반탓통 · 쭐라 소이 16",13.7425,100.522518,"฿300~600",["마마 똠얌 누들","카오똠","크리스피 포크"],"미쉐린 빕구르망 야식 맛집. 마마 똠얌은 밤 11시 이후, 대기는 QueQ 앱으로.",{"q":"Jeh O Chula Bangkok","r":4.1,"n":8956}],
+  ["local","쁘라짝 오리구이 (Prachak Roasted Duck)","방락 · 짜런끄룽",13.720376,100.516057,"฿100~250",["오리구이 덮밥","차슈","완탕면"],"100년 넘은 오리구이 노포.",{"h":"08:00 ~ 20:30","q":"Prachak Roasted Duck Bangkok","r":4.3,"n":4320}],
+  ["view","수판니가 이팅룸 타티안 (Supanniga Eating Room Tha Tian)","타티안 · 왓아룬 맞은편",13.744135,100.491735,"฿600~1,200",["게살 레드커리","새우구이","태국 동부 가정식"],"루프탑에서 왓아룬이 정면으로 보이는 미쉐린 셀렉션 식당. 선셋 예약 필수.",{"q":"Supanniga Eating Room Tha Tian Bangkok","r":4.6,"n":3150}],
+  ["cafe","꼬파닛 (Kor Panich)","구시가 · 타나오 로드",13.752096,100.498361,"฿125~250",["망고 찹쌀밥","코코넛 찹쌀"],"1932년부터 이어진 망고 찹쌀밥집, 빕구르망. 현금만, 일요일 휴무.",{"h":"월~토 07:00 ~ 18:00","q":"Kor Panich Bangkok","r":4.4,"n":3342}],
+  ["street","안 꾸어이띠여우 쿠아까이 (Ann Guay Tiew Kua Gai)","루앙 로드",13.74671,100.5112,"฿60~120",["닭고기 볶음 넓적면","오징어 추가","계란 추가"],"숯불 웍에 볶은 닭고기 넓적면으로 유명한 노포.",{"q":"Ann Guay Tiew Kua Gai Bangkok","r":4.4,"n":2858}],
+  ["seafood","렉 앤 룻 씨푸드 (Lek & Rut Seafood)","차이나타운 · 야와랏",13.740137,100.510498,"฿400~900",["새우구이","뿌팟퐁커리","생선 찜"],"T&K 맞은편 빨간 셔츠 해산물 노천 식당.",{"h":"17:30 ~ 02:00","q":"Lek and Rut Seafood Yaowarat Bangkok","r":4.3,"n":1173}],
+  ["view","옥타브 루프탑 (Octave Rooftop)","통로 · 메리어트 수쿰윗 45~49층",13.723502,100.580543,"฿600~1,500",["시그니처 칵테일","타파스"],"통로 360도 루프탑 바. 스마트 캐주얼 복장 규정.",{"h":"17:00 ~ 01:00","q":"Octave Rooftop Marriott Sukhumvit Bangkok","r":4.4,"n":6320}],
+  ["seafood","솜삭 뿌옵 (Somsak Pu Ob)","클롱산 · 짜런랏 소이 1",13.726919,100.496332,"฿300~800",["뿌옵(게 당면찜)","꿍옵운센(새우 당면찜)"],"게·새우 당면찜 빕구르망 노점. 현금만, 월요일 휴무.",{"h":"화~일 16:30 ~ 21:30","q":"Somsak Pu Ob Bangkok","r":4.4,"n":2228}],
+  ["local","메타왈라이 손댕 (Methavalai Sorndaeng)","랏차담넌 끌랑",13.756239,100.502036,"฿500~1,000",["태국 전통 커리","미앙캄","얌 샐러드"],"60년 넘은 정통 태국 요리 노포, 미쉐린 스타를 받았던 곳.",{"q":"Methavalai Sorndaeng Bangkok","r":4.4,"n":2661}],
+  ["local","참깽 (Charmgang)","짜런끄룽",13.732779,100.515087,"฿500~1,000",["파낭커리","제철 커리"],"모던 태국 커리 빕구르망 식당. 예약 권장.",{"q":"Charmgang Bangkok","r":4.7,"n":926}],
+  ["cafe","꼬삐야 타이키 (Kope Hya Tai Kee)","원 방콕 지점",13.726735,100.546132,"฿100~250",["팬 에그 세트","바게트 토스트","태국식 아이스커피"],"옛 하이난식 커피숍. 팬에 나오는 달걀 아침이 유명해요.",{"h":"07:00 ~ 20:00","q":"Kope Hya Tai Kee Bangkok","r":4.8,"n":1106}],
+  ["cafe","애프터 유 통로 본점 (After You Thonglor)","통로 소이 13",13.733704,100.58136,"฿200~400",["시부야 허니토스트","망고 빙수"],"방콕 디저트 체인의 원조 매장.",{"q":"After You Dessert Cafe Thonglor 13 Bangkok","r":4.4,"n":1418}],
+  ["korean","반주 (Banjoo Korean BBQ)","수쿰윗 소이 20",13.730041,100.56381,"฿800~1,800",["드라이에이징 립아이","삼겹살"],"수쿰윗의 프리미엄 한식 BBQ.",{"q":"Banjoo Korean BBQ Bangkok","r":4.5,"n":1165}],
+  ["korean","죽순채 (Juksunchae)","와타나",13.732799,100.57668,"฿1,500~3,000",["한식 코스","전통주 페어링"],"방콕 최초 한식 파인다이닝으로 소개된 곳.",{"q":"Juksunchae Bangkok","r":4.9,"n":150}],
+  ["seafood","낀깝꼬이 (Kin Kub Koi)","타위왓타나",13.777458,100.394546,"฿400~900",["해산물 요리","생선 요리"],"빕구르망 연속 선정 해산물 식당. 시내에서 멀어요.",{"h":"10:30 ~ 20:30","q":"Kin Kub Koi Bangkok","r":4.4,"n":3998}],
+  ["local","수판니가 이팅룸 통로 (Supanniga Eating Room by Khun Yai)","통로",13.73028,100.58146,"฿500~1,000",["게살 커리","태국 동부 가정식","무튀김"],"할머니 레시피로 만드는 태국 동부 가정식 레스토랑.",{"r":4.4,"n":1848,"q":"Supanniga Eating Room by Khun Yai Thonglor"}],
+  ["local","크루아 지앙마이 (Krua Jiang Mai)","통로",13.73019,100.58119,"฿200~500",["카오소이","북부식 소시지","남프릭"],"카오소이 등 태국 북부 음식 전문점.",{"r":4.7,"n":2197,"q":"Krua Jiang Mai Thonglor"}],
+  ["local","쿠아끌링 팍솟 통로 (Khua Kling Pak Sod)","통로",13.72905,100.57931,"฿300~600",["쿠아끌링(남부식 매운 볶음)","옐로 커리","게살 볶음"],"맵고 진한 태국 남부 요리 전문점.",{"r":4.5,"n":1573,"q":"Khua Kling Pak Sod Thong Lo"}],
+  ["local","반 아이스 (Baan Ice)","통로",13.72905,100.58069,"฿300~600",["남부식 커리","새우 페이스트 볶음밥","생선 튀김"],"태국 남부 가정식 레스토랑.",{"r":4.6,"n":1767,"q":"Baan Ice Thonglor"}],
+  ["local","싯 앤 원더 (Sit and Wonder)","통로 소이 2",13.72522,100.58006,"฿200~500",["팟끄라파오","똠얌꿍","그린커리"],"외국인 여행자에게 인기 있는 가성비 태국 식당.",{"r":4.5,"n":2053,"q":"Sit and Wonder Bangkok"}],
+  ["street","꼭파유엔 (Gokfayuen)","통로",13.73136,100.581,"฿100~250",["완탕면","차슈 바미","딤섬"],"홍콩식 완탕면 전문점.",{"r":4.7,"n":1297,"q":"Gokfayuen Thonglor"}],
+  ["street","바미 콘새리 (Bamee Kon Sae Ree)","통로",13.72356,100.57979,"฿80~200",["바미(에그누들)","게살 토핑","차슈"],"게살을 듬뿍 올린 에그누들로 유명한 국숫집.",{"r":4.4,"n":2711,"q":"Bamee Kon Sae Ree Bangkok"}],
+  ["cafe","바텔스 통로 (BARTELS Thonglor)","통로",13.7342,100.58252,"฿250~500",["사워도우 샌드위치","커피","주스"],"사워도우 샌드위치와 브런치 카페.",{"r":4.7,"n":1429,"q":"BARTELS Thonglor"}],
+  ["street","헹허이텃차우래 (Heng Hoi Tod Chaw Lae)","에까마이",13.73223,100.58701,"฿100~250",["굴전(호이텃)","홍합전","팟타이"],"바삭한 굴전으로 유명한 미쉐린 빕구르망 맛집.",{"r":4.8,"n":2426,"q":"Hoi Tod Chaw Lae Ekkamai"}],
+  ["street","루아이밋 죽집 (Ruay Mitr Boiled Rice)","에까마이",13.72395,100.58337,"฿100~300",["카오똠(태국식 죽)","볶음 반찬","야식"],"밤늦게까지 여는 태국식 죽·반찬집.",{"r":4.7,"n":694,"q":"Ruay Mitr Boiled Rice Ekkamai"}],
+  ["seafood","램짜런 씨푸드 에까마이 (Laemcharoen Seafood)","에까마이",13.72196,100.58427,"฿500~1,000",["농어 튀김","뿌팟퐁커리","해산물 볶음밥"],"라용에서 시작한 유명 해산물 체인.",{"r":4.7,"n":369,"q":"Laemcharoen Seafood Ekkamai"}],
+  ["local","나와 타이 퀴진 (Nawa Thai Cuisine)","에까마이",13.72328,100.58387,"฿300~700",["그린커리","똠얌꿍","얌운센"],"평점 높은 태국 가정식 레스토랑.",{"r":4.8,"n":430,"q":"Nawa Thai Cuisine Ekkamai"}],
+  ["local","카오 에까마이 (KHAO Ekkamai)","에까마이",13.72923,100.58784,"฿800~1,500",["모던 태국 요리","커리","얌"],"유명 셰프의 모던 태국 레스토랑.",{"r":4.4,"n":1682,"q":"KHAO Ekkamai"}],
+  ["local","땀빠라 에까마이 (Tumpala Ekkamai)","에까마이",13.73422,100.58734,"฿200~400",["쏨땀","무양","랍"],"평점 4.9의 이산 음식점.",{"r":4.9,"n":802,"q":"TUMPALA EKKAMAI"}],
+  ["korean","방콕반점 에까마이 (Bangkok Banjom)","에까마이",13.72142,100.58482,"฿300~600",["짜장면","짬뽕","탕수육"],"한국식 중화요리집.",{"r":4.7,"n":952,"q":"Bangkok Banjom Ekamai"}],
+  ["korean","소반 에까마이 (SOBAN Korean Noodles)","에까마이",13.73149,100.58707,"฿250~500",["국수","불고기","포차 안주"],"한국식 국수와 불고기 포차.",{"r":4.9,"n":132,"q":"SOBAN Korean Noodles Ekkamai"}],
+  ["view","바야드 (Bar.Yard)","랑수안",13.737806,100.54339,"฿600~1,200",["시그니처 칵테일","바 스낵"],"킴튼 마아라이 40층 루프탑, BK 매거진 루프탑 1위 단골.",{"q":"Bar.Yard Kimpton Maa-Lai Bangkok","r":4.6,"n":1515,"u":"https://maps.google.com/?cid=16084516622546598277"}],
+  ["view","노부 루프탑 (Nobu Rooftop)","사톤",13.720468,100.530147,"฿800~1,500",["칵테일","노부 스낵"],"엠파이어 타워 57층 360도 뷰.",{"q":"Nobu Rooftop Empire Tower Bangkok","r":4.4,"n":2116,"u":"https://maps.google.com/?cid=16922446922727217831"}],
+  ["view","펜트하우스 바+그릴 (Penthouse Bar + Grill)","플런칫",13.743898,100.54706,"฿1,500~3,000",["스테이크","칵테일"],"파크 하얏트 꼭대기층 스테이크하우스 겸 바.",{"q":"Penthouse Bar Grill Park Hyatt Bangkok","r":4.6,"n":1143,"u":"https://maps.google.com/?cid=18350008519369883286"}],
+  ["view","스피크이지 루프탑 바 (The Speakeasy)","랑수안",13.740206,100.543641,"฿600~1,200",["클래식 칵테일","스몰플레이트"],"호텔 뮤즈 24층, 1920년대 금주법 테마.",{"q":"The Speakeasy Rooftop Bar Hotel Muse Bangkok","r":4.7,"n":3642,"u":"https://maps.google.com/?cid=1574445971265003876"}],
+  ["view","어보브 일레븐 (Above Eleven)","나나",13.745656,100.556765,"฿800~1,500",["세비체","피스코 사워","니케이 타코"],"33층 페루-일식 루프탑.",{"q":"Above Eleven Bangkok","r":4.6,"n":6882,"u":"https://maps.google.com/?cid=9609542074168818811"}],
+  ["korean","안주 코리안 루프탑 (Anju Korean Rooftop)","랑수안",13.741469,100.542874,"฿500~1,000",["치즈떡볶이","라면","치킨"],"신톤 미드타운 31층 한식 안주 루프탑.",{"q":"Anju Korean Rooftop Bar Bangkok","r":4.7,"n":472,"u":"https://maps.google.com/?cid=14518032479148095641"}],
+  ["view","씬 레스토랑 (Seen Restaurant & Bar)","리버사이드",13.705115,100.491159,"฿1,000~2,500",["비프치크","랍스터 스파게티"],"아바니+ 리버사이드 26층 강변 뷰.",{"q":"Seen Restaurant Bar Avani Riverside Bangkok","r":4.6,"n":2002,"u":"https://maps.google.com/?cid=9643836252442363796"}],
+  ["view","에이바 루프탑 (ABar Rooftop)","프롬퐁",13.730256,100.565441,"฿600~1,200",["진 칵테일"],"메리어트 마르퀴스 38층, 진 50종 이상.",{"q":"ABar Rooftop Marriott Marquis Bangkok","r":4.5,"n":490,"u":"https://maps.google.com/?cid=3016666426925215920"}],
+  ["view","방콕 하이츠 (Bangkok Heightz)","아속",13.736265,100.562149,"฿500~1,000",["타이 안주","칵테일"],"더 컨티넨트 호텔 39층.",{"q":"Bangkok Heightz The Continent Bangkok","r":4.8,"n":3583,"u":"https://maps.google.com/?cid=17213417022055717828"}],
+  ["view","시엘로 스카이바 (Cielo Sky Bar)","온눗",13.714479,100.593539,"฿400~900",["해피아워 메뉴","칵테일"],"스카이워크 콘도 46층 가성비 루프탑.",{"q":"Cielo Sky Bar Bangkok","r":4.4,"n":1862,"u":"https://maps.google.com/?cid=15002943212494161261"}],
+  ["view","레드 스카이 (Red Sky)","칫롬",13.747434,100.538675,"฿1,000~2,500",["와규 텐더로인","칵테일"],"센타라 그랜드 센트럴월드 55층.",{"q":"Red Sky Centara Grand Bangkok","r":4.6,"n":5209,"u":"https://maps.google.com/?cid=1885818680557478154"}],
+  ["view","플라멩코 (Flamenco)","프롬퐁",13.731209,100.569039,"฿500~1,000",["칵테일","DJ"],"엠쿼티어 9층 라틴 스카이바.",{"q":"Flamenco EmQuartier Bangkok","r":4.6,"n":675,"u":"https://maps.google.com/?cid=14980666029505308316"}],
+  ["view","파라다이스 로스트 (Paradise Lost)","시암",13.747274,100.526957,"฿400~900",["트로피컬 칵테일"],"시암앳시암 호텔 25층.",{"q":"Paradise Lost Siam@Siam Bangkok","r":4.7,"n":471,"u":"https://maps.google.com/?cid=15902711714938124997"}],
+  ["view","스카이 비치 (Sky Beach)","실롬",13.723463,100.528415,"฿800~1,500",["칵테일","디저트"],"마하나콘 78층 방콕 최고층 루프탑.",{"q":"Sky Beach Mahanakhon Bangkok","r":4.6,"n":1213,"u":"https://maps.google.com/?cid=10002827694989886317"}],
+  ["view","티추카 (Tichuca)","에까마이",13.722397,100.580532,"฿500~1,000",["파인애플 뮬","티키 칵테일"],"T-One 46층 해파리 LED 트리로 인스타 명소.",{"q":"Tichuca Rooftop Bar Bangkok","r":4.2,"n":7380,"u":"https://maps.google.com/?cid=3170203217852474558"}],
+  ["view","툴룸 스카이바 (Tulum Sky Bar)","에까마이",13.73925,100.588918,"฿500~1,000",["멕시칸-카리브 칵테일"],"뫼벤픽 에까마이 29층.",{"q":"Tulum Sky Bar Bangkok","r":4.4,"n":1495,"u":"https://maps.google.com/?cid=8085012818448650500"}],
+  ["view","야오 루프탑 바 (Yao Rooftop Bar)","수라웡",13.727411,100.522217,"฿600~1,200",["상하이풍 칵테일","중식"],"메리어트 수라웡스 32층 강 뷰.",{"q":"Yao Rooftop Bar Bangkok","r":4.7,"n":938,"u":"https://maps.google.com/?cid=838912105079820999"}],
+  ["view","하이소 바 (HI-SO Bar)","사톤",13.726126,100.543362,"฿600~1,200",["칵테일","라이트밀"],"소피텔 SO 29층, 룸피니 공원 뷰.",{"q":"HI-SO Rooftop Bar Bangkok","r":4.4,"n":449,"u":"https://maps.google.com/?cid=2201847495646759873"}],
+  ["view","줌 스카이바 (ZOOM Sky Bar)","사톤",13.71643,100.531444,"฿500~1,000",["칵테일","스낵"],"아난타라 사톤 40층, 드레스코드 없음.",{"q":"ZOOM Sky Bar Anantara Sathorn Bangkok","r":4.3,"n":826,"u":"https://maps.google.com/?cid=296381217866484648"}],
+  ["view","레드스퀘어 루프탑 (RedSquare Rooftop)","나나",13.739278,100.553256,"฿400~800",["칵테일","스낵"],"노보텔 수쿰윗4 25층.",{"q":"RedSquare Rooftop Bar Bangkok","r":4.4,"n":364,"u":"https://maps.google.com/?cid=6982685257395845934"}],
+  ["view","씨윌라이 시티클럽 (Siwilai City Club)","플런칫",13.744004,100.546124,"฿500~1,000",["아이스티","칵테일"],"센트럴 엠버시 5층 테라스.",{"q":"Siwilai City Club Bangkok","r":4.3,"n":321,"u":"https://maps.google.com/?cid=15372830834198489357"}],
+  ["view","파스텔 (Pastel Rooftop)","나나",13.742592,100.556627,"฿600~1,200",["지중해 요리","라이브밴드"],"아이라 호텔 22층.",{"q":"Pastel Rooftop Bangkok","r":4.5,"n":2543,"u":"https://maps.google.com/?cid=3529346565977538357"}],
+  ["view","코트 바이 마우로 콜라그레코 (Côte)","짜런끄룽",13.713092,100.510847,"฿3,300~",["리비에라 코스"],"카펠라 방콕 강변 미쉐린 레스토랑.",{"q":"Cote by Mauro Colagreco Bangkok","r":4.8,"n":727,"u":"https://maps.google.com/?cid=17761228481078918357"}],
+  ["view","블루 바이 알랭 뒤카스 (Blue by Alain Ducasse)","클롱산",13.726484,100.510371,"฿4,000~",["프렌치 코스"],"아이콘시암 강변 프렌치.",{"q":"Blue by Alain Ducasse Bangkok","r":4.5,"n":543,"u":"https://maps.google.com/?cid=4650923108046263561"}],
+  ["view","르 노르망디 (Le Normandie)","짜런끄룽",13.723675,100.514439,"฿6,000~",["프렌치 코스"],"만다린 오리엔탈 강변 미쉐린 2스타.",{"q":"Le Normandie Mandarin Oriental Bangkok","r":4.5,"n":611,"u":"https://maps.google.com/?cid=9001435570598191710"}],
+  ["view","메짜루나 (Mezzaluna)","실롬",13.721925,100.517016,"฿6,000~",["프렌치-일식 코스"],"르부아 65층 미쉐린 2스타.",{"q":"Mezzaluna lebua Bangkok","r":4.5,"n":377,"u":"https://maps.google.com/?cid=6619047926715740531"}],
+  ["club","밀 소셜클럽 (Mil Social Club)","통로",13.734556,100.581829,"฿500~1,500",["칵테일","DJ"],"통로 단골 클럽.",{"q":"Mil Social Club Bangkok","r":4.6,"n":799,"u":"https://maps.google.com/?cid=4047029164681492827"}],
+  ["club","부코스키 앤 코 (Bukowski & Co.)","차이나타운",13.737652,100.508152,"฿200~600",["커피","칵테일"],"낮엔 커피, 밤엔 칵테일 숍하우스 바.",{"q":"Bukowski & Co Bangkok","r":4.8,"n":128,"u":"https://maps.google.com/?cid=4879036603796273799"}],
+  ["club","컴온 바 (Com'On Bar)","올드타운",13.739952,100.517821,"฿300~600",["크래프트 생맥주","칵테일"],"올드타운 루프탑 바.",{"q":"Com'On Bar Bangkok","r":4.8,"n":592,"u":"https://maps.google.com/?cid=896728967555936721"}],
+  ["local","재팬이시 (Japan-ish)","나나",13.740898,100.556417,"฿800~1,500",["로바타","스시"],"스페인-일식 이자카야.",{"q":"Japan-ish Bangkok","r":4.8,"n":788,"u":"https://maps.google.com/?cid=10947438007625080017"}],
+  ["local","프릭 유악 (Prik-Yuak)","아리",13.79164,100.538559,"฿300~600",["게커리 국수","게 노란고추 볶음"],"빕구르망 가정식 태국요리.",{"q":"Prik Yuak Bangkok","r":4.5,"n":957,"u":"https://maps.google.com/?cid=9362316531038215559"}],
+  ["local","쌈러 (Samlor)","짜런끄룽",13.730251,100.515556,"฿300~600",["오믈렛","새우 세비체"],"빕구르망, 흔들리는 오믈렛으로 유명.",{"q":"Samlor Bangkok","r":4.2,"n":596,"u":"https://maps.google.com/?cid=370502818420882414"}],
+  ["seafood","히어하이 (Here Hai)","에까마이",13.730265,100.586342,"฿400~1,000",["게살볶음밥","갯가재 볶음"],"빕구르망 게살볶음밥, 현금만 가능.",{"q":"Here Hai Bangkok","r":4.4,"n":4131,"u":"https://maps.google.com/?cid=2748471789301096848"}],
+  ["street","룽르엉 돼지국수 (Rung Rueang Pork Noodle)","프롬퐁",13.728438,100.570672,"฿60~150",["돼지국수","똠얌국수"],"빕구르망 국숫집.",{"q":"Rung Rueang Pork Noodle Bangkok","r":4.4,"n":9639,"u":"https://maps.google.com/?cid=14961108428832115858"}],
+  ["local","100 마하셋 (100 Mahaseth)","짜런끄룽",13.729052,100.518339,"฿800~1,500",["싸이우아 핫도그","골수 구이"],"타임아웃 방콕 베스트 레스토랑 상위권.",{"q":"100 Mahaseth Bangkok","r":4.4,"n":879,"u":"https://maps.google.com/?cid=15324541240436868982"}],
+  ["local","포통 (Potong)","차이나타운",13.739155,100.508493,"฿5,000~",["테이스팅 메뉴","숙성 오리"],"미쉐린 스타 타이-차이니즈 파인다이닝.",{"q":"Potong Bangkok","r":4.6,"n":745,"u":"https://maps.google.com/?cid=8833888504967769328"}],
+  ["local","쏜 (Sorn)","프롬퐁",13.7231,100.568525,"฿6,000~",["남부 태국 코스"],"미쉐린 3스타 남부 태국요리.",{"q":"Sorn Bangkok","r":4.5,"n":634,"u":"https://maps.google.com/?cid=13902060892643126005"}],
+  ["local","남 (Nahm)","사톤",13.723574,100.539186,"฿2,000~4,000",["뿌썬 끌린","미앙"],"미쉐린 스타 헤리티지 태국요리.",{"q":"Nahm Bangkok","r":4.0,"n":1197,"u":"https://maps.google.com/?cid=4482231529456441594"}],
+  ["local","싸완 (Saawaan)","사톤",13.721869,100.537308,"฿2,790~",["블루크랩","코스"],"태국 파인다이닝.",{"q":"Saawaan Bangkok","r":4.7,"n":689,"u":"https://maps.google.com/?cid=14389159783519411837"}],
+  ["local","르 두 (Le Du)","실롬",13.725031,100.529352,"฿4,000~",["모던 태국 코스"],"미쉐린 스타 모던 타이.",{"q":"Le Du Bangkok","r":4.1,"n":1288,"u":"https://maps.google.com/?cid=10357784334755519694"}],
+  ["local","노스이스트 (Northeast)","룸피니",13.727103,100.541929,"฿300~600",["소프트쉘크랩 커리","랍","쏨땀"],"한국인들이 푸팟퐁커리 먹으러 가는 곳.",{"q":"Northeast Restaurant Rama 4 Bangkok","r":4.4,"n":4120,"u":"https://maps.google.com/?cid=7459910057724356789"}],
+  ["local","쏨땀 더 (Somtum Der)","실롬",13.727591,100.536404,"฿200~500",["쏨땀","무양"],"빕구르망 이력의 쏨땀 전문점.",{"q":"Somtum Der Sala Daeng Bangkok","r":4.4,"n":2660,"u":"https://maps.google.com/?cid=8885475404359674723"}],
+  ["local","반 랑수안 (Baan Langsuan)","칫롬",13.741841,100.543595,"฿300~700",["그린커리","게살 오믈렛"],"목조주택 태국 가정식.",{"q":"Baan Langsuan Bangkok","r":4.5,"n":646,"u":"https://maps.google.com/?cid=12902824339139681382"}],
+  ["street","꾸어이짭 미스터 조 (Kuay Jab Mr. Joe)","방코래",13.709183,100.514162,"฿80~200",["꾸어이짭","무끄롭"],"50년 넘은 빕구르망 꾸어이짭.",{"q":"Kuay Jab Mr Joe Bangkok","r":4.5,"n":5411,"u":"https://maps.google.com/?cid=11856941294525804647"}],
+  ["street","헤아응 무삥 (Moo Ping Hea Owen)","실롬",13.718354,100.537748,"฿50~100",["무삥","찹쌀밥"],"아침에 줄 서는 무삥 노점.",{"q":"Moo Ping Hea Owen Silom","r":4.4,"n":188,"u":"https://maps.google.com/?cid=12366762029300850724"}],
+  ["local","짐 톰슨 레스토랑 (Jim Thompson Restaurant)","시암",13.749104,100.528576,"฿500~1,000",["왕실 태국요리"],"짐 톰슨 하우스 안 레스토랑.",{"q":"The Restaurant at Jim Thompson House","r":4.8,"n":4865,"u":"https://maps.google.com/?cid=5778099887911284286"}],
+  ["street","이타이 (Eathai)","칫롬",13.743751,100.546638,"฿150~350",["북부·남부·이싼 요리"],"센트럴 엠버시 지하 지역음식 푸드홀.",{"q":"Eathai Central Embassy","r":4.3,"n":2620,"u":"https://maps.google.com/?cid=16254761760848973704"}],
+  ["street","파라곤 푸드홀 (Paragon Food Hall)","시암",13.746084,100.535121,"฿80~200",["노점 맛집들"],"시암파라곤 푸드홀.",{"q":"Paragon Food Hall Siam Paragon","r":4.5,"n":272,"u":"https://maps.google.com/?cid=18386803504103871640"}],
+  ["street","피어21 푸드코트 (Pier 21)","아속",13.737625,100.56062,"฿50~150",["팟타이","망고찰밥"],"터미널21 아속 가성비 푸드코트.",{"q":"Pier 21 Food Court Terminal 21 Asok","r":4.5,"n":24404,"u":"https://maps.google.com/?cid=3733078877799631301"}],
+  ["cafe","쳉심이 (Cheng Sim Ei)","올드타운",13.706552,100.52597,"฿50~100",["남캥사이 빙수"],"1950년대 타이-차이니즈 디저트 가게.",{"q":"Cheng Sim Ei Bangkok","r":4.1,"n":627,"u":"https://maps.google.com/?cid=5968424385956580932"}],
+  ["cafe","온록윤 (On Lok Yun)","올드타운",13.746989,100.500631,"฿80~200",["카야토스트","태국식 아침"],"1933년 창업 아침 식당.",{"q":"On Lok Yun Bangkok","r":4.5,"n":2447,"u":"https://maps.google.com/?cid=7367601749156057973"}],
+  ["cafe","몬놈솟 (Mont Nom Sod)","올드타운",13.754154,100.501137,"฿50~150",["구운 토스트","우유"],"추억의 토스트·우유 디저트집.",{"q":"Mont Nom Sod Dinso","r":4.4,"n":6387,"u":"https://maps.google.com/?cid=14524406422905206115"}],
+  ["street","카놈찝 아리앙 (Khanom Chip A Liang)","딸랏너이",13.739458,100.50489,"฿50~100",["사오마이"],"딸랏너이 노포 딤섬.",{"q":"Khanom Chip A Liang Bangkok","r":4.2,"n":164,"u":"https://maps.google.com/?cid=2632686966811664744"}],
+  ["cafe","완자이 카페하우스 (Wanjai Cafe House)","송왓",13.738131,100.506639,"฿100~200",["망고찰밥"],"골목 속 망고찰밥 가게.",{"q":"Wanjai Cafe House Bangkok","r":4.2,"n":493,"u":"https://maps.google.com/?cid=8606244346522734283"}],
+  ["cafe","마더 로스터 (Mother Roaster)","딸랏너이",13.732991,100.512322,"฿100~200",["스페셜티 커피"],"고철상 건물 위층 카페.",{"q":"Mother Roaster Bangkok","r":4.4,"n":1833,"u":"https://maps.google.com/?cid=6083949134749604006"}],
+  ["cafe","홍시엥콩 (Hong Sieng Kong)","딸랏너이",13.734795,100.511591,"฿100~250",["커피","디저트"],"강변 인더스트리얼·앤티크 카페.",{"q":"Hong Sieng Kong Bangkok","r":4.4,"n":4337,"u":"https://maps.google.com/?cid=3133854231122515847"}],
+  ["street","림라오응오 (Lim Lao Ngow)","차이나타운",13.737368,100.510173,"฿80~150",["어묵국수"],"야오와랏 빕구르망 어묵국수.",{"q":"Lim Lao Ngow Bangkok","r":4.3,"n":1295,"u":"https://maps.google.com/?cid=6724085968991195902"}],
+  ["street","족 프린스 (Jok Prince)","짜런끄룽",13.720858,100.516151,"฿60~120",["죽"],"빕구르망 숯불 죽집.",{"q":"Jok Prince Bangkok","r":4.3,"n":3498,"u":"https://maps.google.com/?cid=12074234260692626819"}],
+  ["cafe","바하오 티엔미 (Ba Hao Tian Mi)","차이나타운",13.740878,100.511085,"฿80~200",["푸딩","꽃차"],"중국풍 디저트 카페.",{"q":"Ba Hao Tian Mi Bangkok","r":4.3,"n":1511,"u":"https://maps.google.com/?cid=13560946947329692544"}],
+  ["cafe","러프 앤 라운드 (Rough & Round)","송왓",13.737822,100.509227,"฿100~200",["싱글오리진 커피"],"타임아웃 2025 신규 카페.",{"q":"Rough & Round Song Wat Bangkok","r":4.9,"n":175,"u":"https://maps.google.com/?cid=14529834736986539580"}],
+  ["cafe","아테시아 (Arteasia)","송왓",13.738003,100.507798,"฿150~300",["퓨전 태국 디저트"],"100년 건물 스테인드글라스 카페.",{"q":"Arteasia Desserts Cafe Bangkok","r":4.9,"n":1877,"u":"https://maps.google.com/?cid=7859772971872547075"}],
+  ["cafe","나파손 플로럴 카페 (Floral Cafe at Napasorn)","빡크롱",13.742292,100.496713,"฿100~250",["커피","디저트"],"꽃시장 위층 꽃 카페.",{"q":"Floral Cafe at Napasorn Bangkok","r":4.7,"n":1441,"u":"https://maps.google.com/?cid=9218388470111057040"}],
+  ["cafe","더 머스탱 블루 (The Mustang Blu)","차이나타운",13.739264,100.514872,"฿200~500",["커피","브런치"],"유럽 레트로 인테리어 호텔 카페.",{"q":"The Mustang Blu Bangkok","r":4.1,"n":1320,"u":"https://maps.google.com/?cid=2803243192077632842"}],
+  ["cafe","팩토리 커피 (Factory Coffee)","파야타이",13.75693,100.534614,"฿100~250",["스페셜티 커피"],"챔피언 바리스타의 카페.",{"q":"Factory Coffee Bangkok","r":4.4,"n":4135,"u":"https://maps.google.com/?cid=2821489783822483826"}],
+  ["cafe","파톰 오가닉 리빙 (Patom Organic Living)","통로",13.738558,100.579129,"฿150~350",["유기농 커피","디저트"],"정원 속 유기농 카페.",{"q":"Patom Organic Living Bangkok","r":4.2,"n":1587,"u":"https://maps.google.com/?cid=9318845621041020199"}],
+  ["cafe","로스트 (Roast)","통로",13.735054,100.582268,"฿300~600",["브런치","파스타"],"더 커먼스 통로 브런치 명소.",{"q":"Roast The Commons Bangkok","r":4.5,"n":2859,"u":"https://maps.google.com/?cid=17231277471458640385"}],
+  ["cafe","나나 커피 로스터스 아리 (NANA Coffee Roasters)","아리",13.782635,100.54198,"฿100~300",["에스프레소","토스트"],"수상 경력 태국 로스터리.",{"q":"NANA Coffee Roasters Ari","r":4.4,"n":3236,"u":"https://maps.google.com/?cid=5348182387316994536"}],
+  ["korean","새마을식당 (Saemaeul Sikdang)","칫롬",13.747504,100.53957,"฿300~600",["열탄불고기"],"한국 고기 체인.",{"q":"Saemaeul Sikdang Bangkok","r":4.5,"n":682,"u":"https://maps.google.com/?cid=6871860495679162003"}],
+  ["korean","본가 (Bornga)","프롬퐁",13.737487,100.56969,"฿400~800",["우삼겹","냉면"],"백종원 브랜드 방콕점.",{"q":"Bornga Bangkok","r":4.7,"n":3968,"u":"https://maps.google.com/?cid=16479280553892981783"}],
+  ["korean","연중 (Yeon Jung)","아속",13.737946,100.557921,"฿300~600",["짜장면","짬뽕"],"코리아타운 한·중식.",{"q":"Yeon Jung Sukhumvit Plaza Bangkok","r":4.8,"n":217,"u":"https://maps.google.com/?cid=17002124601325243397"}],
+  ["korean","3거리 정육점 (3 Geori Butcher's)","훼이쾅",13.751542,100.572635,"฿500~1,000",["숙성 고기구이"],"드라이에이징 고기 한국 BBQ.",{"q":"3 Geori Butcher's Bangkok","r":4.2,"n":38,"u":"https://maps.google.com/?cid=15214911421837829974"}],
+  ["street","씨나카린 기차야시장 (Train Night Market Srinagarindra)","씨나카린",13.692344,100.651212,"฿100~300",["꼬치","빈티지 쇼핑"],"빈티지 쇼핑과 먹거리 야시장.",{"q":"Train Night Market Srinagarindra","r":4.4,"n":18517,"u":"https://maps.google.com/?cid=13616455528679063707"}],
+  ["street","어떠꺼 시장 (Or Tor Kor Market)","짜뚜짝",13.797128,100.547533,"฿100~300",["열대과일","반찬"],"짜뚜짝 옆 고급 신선시장.",{"q":"Or Tor Kor Market","r":4.4,"n":14418,"u":"https://maps.google.com/?cid=17253357789056184182"}],
+  ["local","가간 아난드 (Gaggan Anand)","프롬퐁",13.740784,100.567587,"฿12,000~",["테이스팅 코스"],"아시아 최고 레스토랑 단골 인도요리.",{"q":"Gaggan Anand Bangkok","r":4.4,"n":569,"u":"https://maps.google.com/?cid=9421799187593661952"}],
+  ["local","유팅위안 (Yu Ting Yuan)","리버사이드",13.71201,100.510176,"฿1,500~3,000",["딤섬","북경오리"],"포시즌스 광둥요리 미쉐린 스타.",{"q":"Yu Ting Yuan Bangkok","r":4.5,"n":286,"u":"https://maps.google.com/?cid=12049755142045899300"}],
+  ["local","스모킨 퍼그 (Smokin' Pug)","랑수안",13.735444,100.542268,"฿600~1,200",["브리스킷","립"],"아메리칸 BBQ.",{"q":"Smokin Pug Bangkok","r":4.7,"n":1705,"u":"https://maps.google.com/?cid=14958752904938717501"}],
+  ["local","토리타마 (Tori Tama)","에까마이",13.723383,100.584409,"฿500~1,000",["츠쿠네","야키토리"],"야키토리 맛집.",{"q":"Tori Tama Bangkok","r":4.5,"n":360,"u":"https://maps.google.com/?cid=17482130733275626435"}],
+  ["local","미즈 마리아 앤 미스터 싱 (Ms.Maria & Mr.Singh)","에까마이",13.740751,100.567658,"฿500~1,000",["파프디 차트","게커리"],"멕시칸-인도 퓨전.",{"q":"Ms.Maria Mr.Singh Bangkok","r":4.5,"n":688,"u":"https://maps.google.com/?cid=17022012781821614889"}],
+  ["local","잇미 (Eat Me)","실롬",13.725465,100.533899,"฿1,500~3,000",["와규 타다키"],"컨벤트 로드 컨템퍼러리 레스토랑.",{"q":"Eat Me Restaurant Bangkok","r":4.6,"n":1795,"u":"https://maps.google.com/?cid=16969736826151731978"}],
+  ["local","스파이스 마켓 (Spice Market)","칫롬",13.74094,100.540384,"฿1,000~2,000",["태국요리"],"아난타라 시암 클래식 태국 식당.",{"q":"Spice Market Anantara Siam","r":4.6,"n":281,"u":"https://maps.google.com/?cid=18377571808481068133"}],
+  ["spot","왕궁 (Grand Palace)","라따나꼬신",13.749856,100.491576,"฿500",["왕궁","에메랄드 사원"],"방콕 대표 관광지, 에메랄드 불상 사원.",{"q":"Grand Palace Bangkok","r":4.6,"n":82047,"u":"https://maps.google.com/?cid=3056950040631135297"}],
+  ["spot","왓 포 (Wat Pho)","라따나꼬신",13.746424,100.492773,"฿300",["와불","마사지 학교"],"46m 황금 와불이 있는 사원.",{"q":"Wat Pho Bangkok","r":4.7,"n":38932,"u":"https://maps.google.com/?cid=9076048512320389678"}],
+  ["spot","왓 아룬 (Wat Arun)","톤부리",13.743865,100.488444,"฿200",["새벽사원 야경","전통의상 촬영"],"강 건너에서 보는 야경 데이트 명소.",{"q":"Wat Arun Bangkok","r":4.7,"n":46003,"u":"https://maps.google.com/?cid=9727099538087655581"}],
+  ["spot","골든 마운트 (Wat Saket Golden Mount)","올드타운",13.752769,100.506675,"฿100",["계단 전망","황금 탑"],"언덕 위 황금 탑, 올드타운 전망.",{"q":"Wat Saket Golden Mount","r":4.7,"n":8461,"u":"https://maps.google.com/?cid=10094722561517961364"}],
+  ["spot","마하나콘 스카이워크 (Mahanakhon SkyWalk)","실롬",13.724011,100.528477,"฿880~",["유리 바닥 전망대"],"314m 유리 바닥 전망대.",{"q":"King Power Mahanakhon SkyWalk","r":4.7,"n":30858,"u":"https://maps.google.com/?cid=5665740806921291380"}],
+  ["spot","짐 톰슨 하우스 (Jim Thompson House)","시암",13.749357,100.528161,"฿200",["티크 저택","정원"],"태국 실크왕의 전통 가옥 박물관.",{"q":"Jim Thompson House Museum","r":4.5,"n":18028,"u":"https://maps.google.com/?cid=16826663638430487320"}],
+  ["spot","룸피니 공원 (Lumpini Park)","룸피니",13.731428,100.541698,"무료",["호수 보트","왕도마뱀"],"도심 속 큰 공원, 저녁 산책 코스.",{"q":"Lumpini Park Bangkok","r":4.5,"n":41628,"u":"https://maps.google.com/?cid=12394383396962920758"}],
+  ["spot","벤짜낏띠 숲 공원 (Benjakitti Forest Park)","아속",13.729233,100.558726,"무료",["스카이워크","습지 산책"],"공중 산책로가 있는 숲 공원, 노을 명소.",{"q":"Benjakitti Forest Park","r":4.6,"n":11505,"u":"https://maps.google.com/?cid=2823609184013040630"}],
+  ["spot","야오와랏 거리 (Yaowarat Road)","차이나타운",13.737379,100.512935,"무료",["네온 간판 거리","길거리 음식"],"밤에 네온이 켜지는 차이나타운 메인 거리.",{"q":"Yaowarat Road Bangkok","r":4.7,"n":2350,"u":"https://maps.google.com/?cid=6369365766619019010"}],
+  ["spot","카오산 로드 (Khao San Road)","방람푸",13.758921,100.497258,"무료",["여행자 거리","펍"],"세계 배낭여행자들의 거리.",{"q":"Khao San Road","r":4.2,"n":5685,"u":"https://maps.google.com/?cid=4663227253779965814"}],
+  ["spot","에라완 사당 (Erawan Shrine)","칫롬",13.744344,100.540455,"무료",["브라마 신상","전통 춤"],"소원을 빌러 오는 도심 속 사당.",{"q":"Erawan Shrine Bangkok","r":4.7,"n":7186,"u":"https://maps.google.com/?cid=3529163743388898900"}],
+  ["spot","롱 1919 (Lhong 1919)","클롱산",13.734361,100.507616,"무료",["중국식 저택","벽화"],"강변 중국 무역 저택을 꾸민 사진 명소.",{"q":"Lhong 1919 Bangkok","r":4.2,"n":7330,"u":"https://maps.google.com/?cid=16564732867879973683"}],
+  ["spot","왓 빡남 (Wat Paknam)","파시짜런",13.721776,100.470358,"무료",["대불상","에메랄드 탑 천장"],"거대한 불상과 우주 천장화로 유명.",{"q":"Wat Paknam Bhasicharoen","r":4.7,"n":12466,"u":"https://maps.google.com/?cid=1209476392033675019"}],
+  ["spot","딸랏너이 (Talat Noi)","딸랏너이",13.73467,100.513441,"무료",["벽화 골목","강변 카페"],"낡은 골목 벽화와 강변 카페 산책.",{"q":"Talat Noi Bangkok","u":"https://maps.google.com/?cid=288512617207728880"}],
+  ["local","레 라오 (Lay Lao)","실롬",13.72871,100.53434,"฿200~500",["쏨땀","까이양","랍"],"이싼 요리 전문점, 구글 리뷰 수천 개.",{"q":"Lay Lao Bangkok","r":4.5,"n":1020}],
+  ["local","카오쏘이 컨벤트 (Khao-Sō-i)","실롬",13.72552,100.53419,"฿150~300",["카오쏘이","카놈찐"],"북부식 카레국수 카오쏘이 전문, 리뷰 5천 개 이상.",{"q":"Khao-Sō-i Bangkok","r":4.8,"n":5292}],
+  ["korean","자금성 (Siam)","시암",13.74462,100.53367,"฿300~600",["짜장면","짬뽕","탕수육"],"시암 한식·중식당, 구글 평점 4.9.",{"q":"Siam Bangkok","r":4.9,"n":3468}],
+  ["seafood","사보이 터미널21 (Savoey)","아속",13.73728,100.56064,"฿500~1,000",["뿌팟퐁커리","생선찜","새우구이"],"터미널21 안 해산물 레스토랑.",{"q":"Savoey Bangkok","r":4.6,"n":4172}],
+  ["korean","파이어포크 (Firepork)","아속",13.73833,100.5608,"฿400~800",["삼겹살","목살"],"터미널21 한국식 고기구이.",{"q":"Firepork Bangkok","r":4.7,"n":210}],
+  ["korean","미솥 (MISOT)","시암",13.74495,100.53367,"฿250~450",["솥밥","반찬"],"시암스퀘어원 한식 솥밥집.",{"q":"MISOT Bangkok","r":4.8,"n":1182}],
+  ["local","씨뜨랏 (Sri Trat)","프롬퐁",13.7368,100.5681,"฿400~800",["뜨랏 지방 커리","해산물"],"동부 뜨랏 지방 요리 전문점.",{"q":"Sri Trat Bangkok","r":4.5,"n":2739}],
+  ["local","똔옥 (Tonoak)","시암",13.74421,100.53349,"฿150~300",["태국 가정식","덮밥"],"시암 근처 가성비 태국식당, 평점 4.9.",{"q":"Tonoak Bangkok","r":4.9,"n":1173}],
+  ["local","코라타 (KORATA)","시암",13.74519,100.53279,"฿200~400",["쏨땀","무양","랍"],"시암스퀘어 이싼 요리, 리뷰 2천 개 이상.",{"q":"KORATA Bangkok","r":4.8,"n":2367}],
+  ["local","피란야 (Piranya@Siam)","시암",13.74397,100.53326,"฿150~350",["팟타이","그린커리"],"시암 가성비 태국식당.",{"q":"Piranya@Siam Bangkok","r":4.8,"n":1691}],
+  ["local","칭차 찰리 (Chingcha Charlee)","시암",13.74641,100.53436,"฿300~600",["태국 가정식"],"시암파라곤 태국 식당.",{"q":"Chingcha Charlee Bangkok","r":4.7,"n":889}],
+  ["local","화이트 플라워 팩토리 (White Flower Factory)","시암",13.74533,100.53379,"฿200~500",["태국요리","디저트"],"시암 오래된 태국 레스토랑.",{"q":"White Flower Factory Bangkok","r":4.6,"n":1561}],
+  ["street","미스 (Myth Bangkok)","올드타운",13.76015,100.49623,"฿100~250",["망고찰밥","팟타이"],"망고찰밥으로 유명한 올드타운 식당.",{"q":"Myth Bangkok Bangkok","r":4.8,"n":3078}],
+  ["local","더 패밀리 (The Family)","올드타운",13.76017,100.50279,"฿150~350",["태국 가정식","커리"],"올드타운 가족 운영 태국식당, 리뷰 2,800개+.",{"q":"The Family Bangkok","r":4.8,"n":2873}],
+  ["street","매텀 팟타이 (Mae Tum Pad Thai)","올드타운",13.75367,100.50237,"฿80~200",["팟타이"],"올드타운 팟타이 맛집, 평점 4.9.",{"q":"Mae Tum Pad Thai Bangkok","r":4.9,"n":1798}],
+  ["local","덕롱 카페 (Duklong Cafe)","올드타운",13.76131,100.501,"฿150~300",["태국요리","음료"],"올드타운 운하 옆 카페 겸 식당.",{"q":"Duklong Cafe Bangkok","r":4.7,"n":1455}],
+  ["local","똠얌꿍 카오산 (Tom Yum Kung)","카오산",13.75941,100.49606,"฿200~500",["똠얌꿍","팟타이"],"카오산의 오래된 태국 레스토랑.",{"q":"Tom Yum Kung Bangkok","r":4.5,"n":2681}],
+  ["local","땀난타이 (Tamnanthai)","나나",13.73965,100.55276,"฿200~400",["태국요리"],"나나 역 근처 태국식당.",{"q":"Tamnanthai Bangkok","r":4.6,"n":1616}],
+  ["cafe","브렉퍼스트 스토리 (Breakfast Story)","플런칫",13.74182,100.54919,"฿250~450",["올데이 브런치","팬케이크"],"브런치 맛집, 리뷰 2천 개 가까이.",{"q":"Breakfast Story Bangkok","r":4.7,"n":1971}],
+  ["cafe","옐로 레인 (Yellow Lane)","아리",13.77521,100.53982,"฿200~400",["브런치","커피"],"아리 정원 브런치 카페.",{"q":"Yellow Lane Bangkok","r":4.5,"n":971}],
+  ["cafe","꼬삐합 아리 (Kope Hya Ari)","아리",13.77893,100.54188,"฿100~250",["딤섬","카야토스트","커피"],"아리의 태국식 아침·딤섬 집.",{"q":"Kope Hya Ari Bangkok","r":4.8,"n":3640}],
+  ["local","지지 이터리 (Gigi Eatery)","아속",13.73947,100.56018,"฿400~800",["파스타","피자"],"아속 이탈리안, 구글 리뷰 4천 개 이상.",{"q":"Gigi Eatery Bangkok","r":4.9,"n":4204}],
+  ["spot","송왓 로드 (Song Wat Road)","송왓",13.73835,100.5076,"무료",["숍하우스 거리","벽화","카페 골목"],"100년 된 숍하우스 사이로 카페·바가 들어선 차이나타운 감성 거리.",{"q":"Song Wat Road"}],
+  ["local","올리브 키친 송왓 (Olive Kitchen x The Branch)","송왓",13.737728,100.50884,"฿200~400",["팟타이","그린커리","망고찰밥"],"송왓 숍하우스의 깔끔한 태국 식당, 리뷰 2천 개.",{"q":"Olive Kitchen x The Branch","r":4.9,"n":2010,"u":"https://maps.google.com/?cid=12751507348470551907"}],
+  ["view","한사 리버하우스 (Hansa River House)","송왓 · 강변",13.735658,100.510233,"฿300~700",["태국요리","칵테일"],"짜오프라야 강을 바라보는 송왓 강변 레스토랑.",{"q":"Hansa River House","r":4.6,"n":1109,"u":"https://maps.google.com/?cid=12268816893713113312"}],
+  ["view","남 1608 (NAAM 1608)","송왓 · 강변",13.736037,100.509949,"฿300~700",["게살볶음밥","똠얌꿍","생선튀김"],"강 바로 앞 데크에서 먹는 태국 요리, 노을 명소.",{"q":"NAAM 1608","r":4.6,"n":3668,"u":"https://maps.google.com/?cid=3060492051798961"}],
+  ["cafe","로스트 인 송왓 (Lost in Songwat)","송왓",13.738458,100.508092,"฿100~200",["커피","디저트"],"송왓 골목 감성 카페.",{"q":"Lost in Songwat","r":4.8,"n":481,"u":"https://maps.google.com/?cid=9765669341891770747"}],
+  ["cafe","로컬 보이즈 커피 (Local Boys Coffee)","송왓",13.739272,100.50603,"฿100~200",["라떼","필터커피"],"송왓 거리 인기 커피숍.",{"q":"Local Boys Coffee","r":4.7,"n":1839,"u":"https://maps.google.com/?cid=209610650117941545"}],
+  ["cafe","송왓 커피 로스터스 (SCR Song Wat Coffee)","송왓",13.739147,100.506656,"฿100~200",["스페셜티 커피"],"직접 로스팅하는 송왓 카페.",{"q":"SCR Song Wat Coffee","r":4.5,"n":1004,"u":"https://maps.google.com/?cid=1231426595683538115"}],
+  ["cafe","빈스 커피 로스터 (BEANS Coffee Roaster)","송왓",13.740142,100.504475,"฿100~200",["핸드드립","라떼"],"송왓 스페셜티 로스터리.",{"q":"BEANS Coffee Roaster","r":4.8,"n":1167,"u":"https://maps.google.com/?cid=17833326942037142338"}],
+  ["cafe","블리스 앤 블렌드 (Bliss and Blend)","송왓",13.738482,100.507401,"฿100~250",["커피","케이크"],"송왓 골목 작은 카페, 평점 4.9.",{"q":"Bliss and Blend","r":4.9,"n":563,"u":"https://maps.google.com/?cid=3564805595031427911"}],
+  ["local","씨에 차이나타운 (Xie Chinatown)","차이나타운",13.740129,100.510079,"฿100~250",["중국식 국수","완탕"],"야오와랏 중국식 국숫집.",{"q":"Xie Chinatown","r":4.7,"n":948,"u":"https://maps.google.com/?cid=1502708755458105862"}],
+  ["local","하가우 야오와랏 (HAGOW Yaowarat)","차이나타운",13.740744,100.509396,"฿200~400",["하가우","샤오마이","딤섬"],"차이나타운 딤섬 맛집, 리뷰 3,800개.",{"q":"HAGOW Yaowarat","r":4.7,"n":3856,"u":"https://maps.google.com/?cid=14155516547870075525"}],
+  ["local","후아셍홍 야오와랏 (Hua Seng Hong)","차이나타운",13.740855,100.509101,"฿300~700",["딤섬","어묵국수","제비집"],"오래된 차이나타운 중식당.",{"q":"Hua Seng Hong","r":4.3,"n":4051,"u":"https://maps.google.com/?cid=8979238978152869875"}],
+  ["street","딴보 치킨라이스 (Tanbo Chicken Rice)","차이나타운",13.740906,100.508852,"฿60~150",["카오만까이"],"야오와랏 치킨라이스 맛집.",{"q":"Tanbo Chicken Rice","r":4.8,"n":1754,"u":"https://maps.google.com/?cid=7147741453732168190"}],
+  ["cafe","징징 아이스크림 (JING JING Ice-cream)","차이나타운",13.74285,100.508241,"฿100~200",["아이스크림","디저트"],"차이나타운 아이스크림 카페.",{"q":"JING JING Ice-cream","r":4.6,"n":645,"u":"https://maps.google.com/?cid=17076757849281843499"}],
+  ["street","팟타이 야오와랏 (Padthai Yaowarat)","차이나타운",13.741024,100.511172,"฿80~200",["팟타이","굴전"],"야오와랏 팟타이집, 리뷰 3천 개 평점 4.9.",{"q":"Padthai Yaowarat","r":4.9,"n":3020,"u":"https://maps.google.com/?cid=7988780267734352086"}],
+  ["seafood","파이키아우 야오와랏 (Fikeaw Yaowarat)","차이나타운",13.740756,100.508328,"฿300~800",["해산물 볶음","새우구이"],"야오와랏 길가 해산물 식당.",{"q":"Fikeaw Yaowarat","r":4.4,"n":1161,"u":"https://maps.google.com/?cid=9902070773034010565"}],
+  ["seafood","더 씨푸드 카페 (The Seafood Cafe)","차이나타운",13.739765,100.510304,"฿300~800",["해산물 요리"],"차이나타운 해산물 레스토랑.",{"q":"The Seafood Cafe","r":4.6,"n":1384,"u":"https://maps.google.com/?cid=17531018070210101780"}],
+  ["street","차이나타운 야시장 (Chinatown Night Market)","차이나타운",13.741004,100.508474,"฿100~300",["길거리 음식","디저트"],"저녁에 열리는 야오와랏 먹거리 야시장.",{"q":"Chinatown Night Market","r":4.5,"n":4475,"u":"https://maps.google.com/?cid=10024417284615703817"}],
+  ["seafood","꽝 씨푸드 (Kuang Seafood)","랏차다",13.772712,100.573614,"฿500~1,000",["뿌팟퐁커리","새우구이"],"랏차다 대표 해산물집, 리뷰 4천 개.",{"q":"Kuang Seafood","r":4.3,"n":4081,"u":"https://maps.google.com/?cid=5302783701148491479"}],
+  ["korean","드럼 BBQ (Drum BBQ Ratchada)","랏차다",13.781626,100.575445,"฿400~700",["고기구이"],"랏차다 한국식 고깃집.",{"q":"Drum BBQ Ratchada","r":4.5,"n":1198,"u":"https://maps.google.com/?cid=15957313385815012199"}],
+  ["local","168 타이 레스토랑 (168 Thai Restaurant)","짜뚜짝",13.798209,100.550639,"฿100~300",["태국 가정식","덮밥"],"짜뚜짝 시장 안 식당, 평점 4.8.",{"q":"168 Thai Restaurant","r":4.8,"n":1080,"u":"https://maps.google.com/?cid=4431871460419636385"}],
+  ["local","또쁠루 (Toh-Plue)","짜뚜짝",13.800005,100.549902,"฿200~400",["태국요리"],"짜뚜짝 시장 옆 태국 레스토랑.",{"q":"Toh-Plue","r":4.3,"n":1119,"u":"https://maps.google.com/?cid=15603826060744889163"}],
+  ["cafe","카롬 스페셜티 커피 (Kaarom Coffee)","짜뚜짝",13.800344,100.549923,"฿100~200",["커피"],"짜뚜짝 시장 구경 중 쉬어 가는 카페.",{"q":"Kaarom Coffee","r":4.7,"n":628,"u":"https://maps.google.com/?cid=8580377927236516279"}],
+  ["local","티타리 (Thitaree)","랏프라오",13.815861,100.553121,"฿200~500",["태국요리"],"현지인 많은 태국 레스토랑, 리뷰 2천 개.",{"q":"Thitaree","r":4.7,"n":2320,"u":"https://maps.google.com/?cid=57840423569314450"}],
+  ["view","블루 스카이 루프탑 (Blue Sky Rooftop)","랏프라오",13.8178,100.559828,"฿500~1,000",["칵테일","요리"],"센타라 그랜드 랏프라오 루프탑.",{"q":"Blue Sky Rooftop","r":4.8,"n":1398,"u":"https://maps.google.com/?cid=1083057834552068341"}],
+  ["view","사토상 루프탑 바 (Sato San Rooftop)","칫롬",13.747983,100.541298,"฿400~900",["칵테일","일식 안주"],"칫롬 루프탑, 평점 4.9.",{"q":"Sato San Rooftop","r":4.9,"n":2848,"u":"https://maps.google.com/?cid=5022304230365129078"}],
+  ["view","뷰 루프탑 방콕 (View Rooftop)","칫롬",13.749584,100.540663,"฿500~1,000",["지중해 요리","칵테일"],"도심 야경 루프탑.",{"q":"View Rooftop","r":4.8,"n":2468,"u":"https://maps.google.com/?cid=8143371375853292616"}],
+  ["club","씬 루프탑 바 (SIN Rooftop Bar)","리버사이드",13.704831,100.491197,"฿500~1,000",["칵테일","DJ"],"아바니+ 리버사이드 클럽 분위기 루프탑.",{"q":"SIN Rooftop Bar","r":4.9,"n":1468,"u":"https://maps.google.com/?cid=1845909943894069359"}],
+  ["view","액시스 앤 스핀 (Axis & Spin Rooftop)","아속",13.736115,100.561983,"฿500~1,000",["칵테일","요리"],"아속 루프탑 레스토랑 바.",{"q":"Axis & Spin Rooftop","r":4.8,"n":1939,"u":"https://maps.google.com/?cid=188608822989421452"}],
+  ["view","만달레이 루프탑 (Mandalay Rooftop)","에까마이",13.729773,100.595052,"฿300~700",["칵테일"],"에까마이 루프탑 바.",{"q":"Mandalay Rooftop","r":4.8,"n":1558,"u":"https://maps.google.com/?cid=11373266578467353520"}],
+  ["view","사네 루프탑 카오산 (Sanay Rooftop)","카오산",13.760681,100.497815,"฿200~500",["칵테일","맥주"],"카오산 거리 위 루프탑 바.",{"q":"Sanay Rooftop","r":4.8,"n":705,"u":"https://maps.google.com/?cid=6037492286759177437"}],
+  ["view","탑 낫 루프탑 (Top Knot Rooftop)","리버사이드",13.70715,100.507156,"฿400~900",["퓨전 요리","칵테일"],"강변 루프탑 레스토랑.",{"q":"Top Knot Rooftop","r":4.8,"n":1395,"u":"https://maps.google.com/?cid=15962768848707338366"}],
+  ["local","디 아일랜드 방콕 (The Island Bangkok)","방람푸",13.763558,100.500336,"฿150~350",["팟타이","똠얌꿍"],"리뷰 2만 개가 넘는 올드타운 태국식당.",{"q":"The Island Bangkok","r":4.9,"n":23242,"u":"https://maps.google.com/?cid=17580473038879280434"}],
+  ["local","카닌 더 래빗 (Kanin the Rabbit)","방람푸",13.763575,100.50147,"฿150~300",["태국요리"],"방람푸 작은 태국 식당, 평점 4.9.",{"q":"Kanin the Rabbit","r":4.9,"n":517,"u":"https://maps.google.com/?cid=5990865458077246308"}],
+  ["cafe","화이트 드래곤 카페 (WHITE DRAGON Cafe)","올드타운",13.74364,100.505359,"฿200~400",["올데이 브렉퍼스트","커피"],"올드타운 브런치 카페.",{"q":"WHITE DRAGON Cafe","r":4.8,"n":1430,"u":"https://maps.google.com/?cid=4403283356157138035"}],
+  ["cafe","판나 사워도우 (Panna Sourdough)","실롬",13.723843,100.523093,"฿150~300",["사워도우","커피"],"사워도우 빵이 맛있는 카페.",{"q":"Panna Sourdough","r":4.8,"n":819,"u":"https://maps.google.com/?cid=6299650203854649471"}],
+  ["cafe","갤러리 드립 커피 (Gallery Drip Coffee)","시암",13.746694,100.530432,"฿100~200",["핸드드립"],"BACC 미술관 안 드립커피집.",{"q":"Gallery Drip Coffee","r":4.6,"n":966,"u":"https://maps.google.com/?cid=4174193734239615200"}],
+  ["cafe","루카 카페 (Luka Cafe)","사톤",13.721578,100.523793,"฿200~450",["브런치","커피"],"사톤 인기 브런치 카페.",{"q":"Luka Cafe","r":4.5,"n":2756,"u":"https://maps.google.com/?cid=15158502930179341306"}],
+  ["cafe","캐터데이 캣카페 (Caturday Cat Cafe)","랏차테위",13.751402,100.532144,"฿150~300",["음료","디저트","고양이"],"고양이와 노는 카페.",{"q":"Caturday Cat Cafe","r":4.5,"n":2197,"u":"https://maps.google.com/?cid=4850362486065524006"}],
+  ["korean","키아니 (Kiani)","통로",13.726003,100.580468,"฿300~600",["찌개","반찬","한식 백반"],"통로 한식당, 리뷰 1,300개.",{"q":"Kiani","r":4.8,"n":1337,"u":"https://maps.google.com/?cid=17358977523154737642"}],
+  ["korean","숙달 방콕 (Sukdal Bangkok)","랏차테위",13.747207,100.524068,"฿300~600",["한식"],"평점 4.8 한식당.",{"q":"Sukdal Bangkok","r":4.8,"n":2010,"u":"https://maps.google.com/?cid=14985871799299112304"}],
+  ["korean","만점에 (Manjeome)","랏차테위",13.751442,100.532329,"฿400~800",["삼겹살","고기구이"],"리뷰 5천 개가 넘는 한국 고깃집.",{"q":"Manjeome","r":4.9,"n":5495,"u":"https://maps.google.com/?cid=2909107442127038231"}],
+  ["korean","수라 코리안 BBQ (SURA Korean BBQ)","프롬퐁",13.734648,100.572094,"฿500~900",["고기구이"],"한국인 셰프 고깃집.",{"q":"SURA Korean BBQ","r":4.7,"n":2162,"u":"https://maps.google.com/?cid=15458978980527508535"}],
+  ["korean","더탕 (The Tang)","프롬퐁",13.73275,100.568286,"฿300~600",["곰탕","설렁탕"],"한국인 셰프 국밥집.",{"q":"The Tang","r":4.8,"n":2548,"u":"https://maps.google.com/?cid=11579125958475209451"}],
+  ["korean","소공돈 (Sogongdon)","아속",13.739756,100.55705,"฿500~900",["돼지고기 구이"],"코리아타운 고깃집, 평점 4.9.",{"q":"Sogongdon","r":4.9,"n":1121,"u":"https://maps.google.com/?cid=10564790393380283177"}],
+  ["korean","카오카오봄 (KaoKaoBom)","시암",13.744865,100.533945,"฿300~600",["삼겹살","마라탕"],"시암스퀘어원 삼겹살·마라탕집.",{"q":"KaoKaoBom","r":4.8,"n":4026,"u":"https://maps.google.com/?cid=11325277027726335329"}],
+  ["korean","홍대 뷔페 (Hongdae Buffet)","시암",13.745087,100.534011,"฿400~600",["한식 뷔페","고기"],"시암스퀘어원 한식 무한리필.",{"q":"Hongdae Buffet","r":4.7,"n":3883,"u":"https://maps.google.com/?cid=4487179829616435742"}],
+  ["korean","동이 (Dongi Korean Restaurant)","아속",13.738199,100.557879,"฿500~900",["소고기 구이","한식"],"코리아타운 한식당, 평점 4.9.",{"q":"Dongi Korean Restaurant","r":4.9,"n":3086}],
+  ["korean","서라벌 (Seorabol)","프롬퐁",13.720836,100.570926,"฿500~1,000",["고기구이","냉면"],"오래된 한국식 고깃집.",{"q":"Seorabol","r":4.7,"n":1647,"u":"https://maps.google.com/?cid=15397737173936943889"}],
+  ["korean","메이플트리 하우스 (Maple Tree House)","시암",13.747661,100.534867,"฿400~800",["고기구이"],"한국식 고깃집.",{"q":"Maple Tree House","r":4.8,"n":1258,"u":"https://maps.google.com/?cid=9289503343656904723"}],
+  ["street","빠뚜남 야시장 (Pratunam Night Market)","빠뚜남",13.753552,100.539727,"฿80~200",["길거리 음식"],"빠뚜남 저녁 먹거리 시장.",{"q":"Pratunam Night Market","r":4.4,"n":6837,"u":"https://maps.google.com/?cid=8622218017187434134"}],
+  ["street","인디 마켓 다오카농 (Indy Market)","다오카농",13.690971,100.48056,"฿80~200",["꼬치","길거리 음식"],"현지인이 많이 가는 야시장.",{"q":"Indy Market","r":4.3,"n":12475,"u":"https://maps.google.com/?cid=2458010175474301461"}],
+  ["spot","창추이 마켓 (Chang Chui Market)","탈링찬",13.789528,100.470607,"฿0~",["비행기 조형물","예술 마켓"],"폐비행기 조형물이 있는 크리에이티브 야시장.",{"q":"Chang Chui Market","r":4.3,"n":9814,"u":"https://maps.google.com/?cid=13633646850404991119"}],
+  ["seafood","콧탈레 해산물 뷔페 (Kodtalay Seafood Buffet)","리버사이드",13.714396,100.511075,"฿800~1,200",["해산물 무한리필","랍스터"],"리뷰 6만 개가 넘는 해산물 뷔페.",{"q":"Kodtalay Seafood Buffet","r":4.9,"n":64843,"u":"https://maps.google.com/?cid=15507976099119307269"}],
+  ["seafood","몽꼰 씨푸드 (Mungkorn Seafood)","온눗",13.716091,100.594199,"฿500~1,000",["뿌팟퐁커리","새우구이"],"리뷰 1만 5천 개 해산물 레스토랑.",{"q":"Mungkorn Seafood","r":4.7,"n":15405,"u":"https://maps.google.com/?cid=7542035984945012980"}],
+  ["seafood","미니스트리 오브 크랩 (Ministry of Crab)","프롬퐁",13.73597,100.566615,"฿2,000~4,000",["머드크랩","칠리크랩"],"스리랑카 유명 게요리집 방콕점.",{"q":"Ministry of Crab","r":4.6,"n":1174,"u":"https://maps.google.com/?cid=3631525657789562302"}],
+  ["seafood","와리타라 씨푸드 (Waree Thara Seafood)","랏차테위",13.745486,100.523314,"฿300~800",["해산물 요리"],"평점 4.9 해산물 식당.",{"q":"Waree Thara Seafood","r":4.9,"n":1105,"u":"https://maps.google.com/?cid=16046883626489210224"}],
+  ["seafood","렉 씨푸드 (Lek Seafood)","실롬",13.723937,100.529699,"฿300~700",["새우구이","생선찜"],"나라티왓 거리 노천 해산물집.",{"q":"Lek Seafood","r":4.5,"n":1334,"u":"https://maps.google.com/?cid=18167745313518910924"}],
+  ["view","로드 짐스 (Lord Jim's)","리버사이드",13.724028,100.514171,"฿1,500~3,000",["해산물 뷔페"],"만다린 오리엔탈 강변 해산물 레스토랑.",{"q":"Lord Jim's","r":4.6,"n":574,"u":"https://maps.google.com/?cid=16423949082418711522"}],
+  ["seafood","점보 씨푸드 (JUMBO Seafood)","시암",13.747954,100.534594,"฿1,000~2,000",["칠리크랩","블랙페퍼크랩"],"싱가포르 칠리크랩 체인 방콕점.",{"q":"JUMBO Seafood","r":4.7,"n":1397,"u":"https://maps.google.com/?cid=17029433539079175547"}],
+  ["street","치퍼 앤 베터 (Cheaper & Better Street Food)","사톤",13.72507,100.522934,"฿80~200",["팟까파오","덮밥"],"이름처럼 싸고 맛있는 길거리 식당.",{"q":"Cheaper & Better Street Food","r":4.7,"n":1807,"u":"https://maps.google.com/?cid=1585471347237704100"}],
+  ["street","히어두언 (Hereduan Street Food)","에까마이",13.738353,100.58861,"฿80~200",["볶음밥","팟까파오"],"에까마이 길거리 식당, 평점 4.9.",{"q":"Hereduan Street Food","r":4.9,"n":2236,"u":"https://maps.google.com/?cid=15415940468635437582"}],
+  ["local","카무 보란 (Kha Mu Boran)","카오산",13.758088,100.498633,"฿100~250",["족발덮밥 카오카무"],"카오산 족발덮밥 맛집.",{"q":"Kha Mu Boran","r":4.7,"n":685,"u":"https://maps.google.com/?cid=7637276278999571934"}],
+  ["local","타이푸드 앳 쌈란랏 (Thai Food at Samranrat)","올드타운",13.752389,100.504651,"฿100~250",["태국 가정식"],"올드타운 작은 태국식당.",{"q":"Thai Food at Samranrat","r":4.7,"n":685,"u":"https://maps.google.com/?cid=6848795818034536128"}],
+  ["cafe","메이크 미 망고 (Make Me Mango Tha Tian)","타띠엔",13.745154,100.491293,"฿150~300",["망고 빙수","망고찰밥"],"왓포 근처 망고 디저트 카페.",{"q":"Make Me Mango Tha Tian","r":4.7,"n":2037,"u":"https://maps.google.com/?cid=6574556619601360618"}],
+  ["cafe","곤니치판 베이커리 (Konnichipan Bakery)","카오산",13.761825,100.497777,"฿80~200",["일본식 빵"],"카오산 일본식 베이커리.",{"q":"Konnichipan Bakery","r":4.8,"n":1675,"u":"https://maps.google.com/?cid=298837569930542546"}],
+  ["local","빠따라 (Patara Fine Thai)","통로",13.736681,100.581282,"฿600~1,200",["태국 코스"],"통로 고급 태국요리.",{"q":"Patara Fine Thai","r":4.5,"n":693,"u":"https://maps.google.com/?cid=2631895008474141192"}],
+  ["local","에깔락 (Ekkaluck)","통로",13.726101,100.577866,"฿500~1,000",["퓨전 태국요리"],"평점 4.9 통로 레스토랑.",{"q":"Ekkaluck","r":4.9,"n":439,"u":"https://maps.google.com/?cid=3994212515809916755"}],
+  ["local","알한 (R-HAAN)","통로",13.731832,100.579566,"฿3,000~",["왕실 태국 코스"],"미쉐린 스타 태국 코스요리.",{"q":"R-HAAN","r":4.4,"n":1099,"u":"https://maps.google.com/?cid=2096094367613923600"}],
+  ["local","마더 메이 아이 키친 (Mother May I Kitchen)","에까마이",13.727832,100.587553,"฿200~500",["태국 가정식"],"에까마이 가정식 태국요리.",{"q":"Mother May I Kitchen","r":4.5,"n":1215,"u":"https://maps.google.com/?cid=8726775346577630913"}],
+  ["local","땀낙 이싼 에까마이 (Tamnak Isan)","에까마이",13.727793,100.585584,"฿150~400",["쏨땀","랍","까이양"],"에까마이 이싼 요리집.",{"q":"Tamnak Isan","r":4.5,"n":554,"u":"https://maps.google.com/?cid=863077344192991673"}],
+  ["local","사바이자이 (Sabai Jai)","에까마이",13.729981,100.585609,"฿200~500",["까이양","쏨땀"],"에까마이 오래된 이싼 식당.",{"q":"Sabai Jai","r":4.3,"n":2821,"u":"https://maps.google.com/?cid=13138550552204187379"}],
+  ["street","팟타이 끄라통텅 (Pad Thai Kratong Thong)","타띠엔",13.746465,100.490792,"฿80~200",["팟타이"],"왓포 근처 팟타이집, 리뷰 2,600개.",{"q":"Pad Thai Kratong Thong","r":4.7,"n":2624,"u":"https://maps.google.com/?cid=4339526475413663558"}],
+  ["local","팟타이 앤 똠얌 2 (Pad Thai & Tom Yum 2)","빠뚜남",13.755839,100.515068,"฿100~250",["팟타이","똠얌꿍"],"평점 4.9 가족 식당.",{"q":"Pad Thai & Tom Yum 2","r":4.9,"n":2383,"u":"https://maps.google.com/?cid=14159800361299088103"}],
+  ["local","온촌 (Aonchorn Thai)","랏차담넌",13.758862,100.5025,"฿150~300",["태국요리"],"민주기념탑 근처 태국식당, 평점 4.9.",{"q":"Aonchorn Thai","r":4.9,"n":1148,"u":"https://maps.google.com/?cid=813157626334363398"}],
+  ["local","어빈 타이 키친 1976 (Irvin Thai Kitchen)","딸랏너이",13.730767,100.51544,"฿150~350",["태국요리"],"딸랏너이 태국식당.",{"q":"Irvin Thai Kitchen","r":4.8,"n":965,"u":"https://maps.google.com/?cid=8668325785206660881"}],
+  ["street","나와 팟타이 (Nawa Pad Thai)","방람푸",13.76146,100.501141,"฿80~200",["팟타이"],"방람푸 팟타이집.",{"q":"Nawa Pad Thai","r":4.8,"n":949,"u":"https://maps.google.com/?cid=6340601553232410572"}],
+  ["street","지드 스테이션 (Zeed Station Pad Kaprao)","랏차테위",13.756567,100.534252,"฿80~200",["팟까파오"],"팟까파오 전문, 평점 4.9.",{"q":"Zeed Station Pad Kaprao","r":4.9,"n":2560,"u":"https://maps.google.com/?cid=3086561138687715800"}],
+  ["local","페퍼리 타이 비스트로 (Peppery Thai Bistro)","아이콘시암",13.726454,100.510749,"฿200~500",["태국요리"],"아이콘시암 태국 레스토랑.",{"q":"Peppery Thai Bistro","r":4.8,"n":715,"u":"https://maps.google.com/?cid=16332960553421975233"}],
+  ["local","반녹 방콕 (Baannok Bangkok)","칫롬",13.745189,100.538327,"฿200~500",["태국 시골 요리"],"시골 가정식 콘셉트 태국식당.",{"q":"Baannok Bangkok","r":4.9,"n":606,"u":"https://maps.google.com/?cid=15013413768621552652"}],
+  ["street","콘 보트누들 (Khon Boat Noodle)","프롬퐁",13.729418,100.565209,"฿60~150",["보트누들"],"프롬퐁 보트누들집.",{"q":"Khon Boat Noodle","r":4.8,"n":2805,"u":"https://maps.google.com/?cid=6420910522645249635"}],
+  ["street","보트누들 골목 (Boat Noodle Alley)","전승기념탑",13.765698,100.539598,"฿20~100",["보트누들"],"작은 그릇 보트누들이 모인 골목.",{"q":"Boat Noodle Alley","r":4.3,"n":611,"u":"https://maps.google.com/?cid=15623229861222893705"}],
+  ["street","반 꾸어이띠여우 르아텅 (Baan Kuay Tiew Ruathong)","전승기념탑",13.765805,100.539445,"฿20~100",["보트누들"],"전승기념탑 보트누들 대표 집.",{"q":"Baan Kuay Tiew Ruathong","r":4.4,"n":3329,"u":"https://maps.google.com/?cid=10102067303692698210"}]
+ ]},
+ {id:"pattaya", name:"파타야", country:"태국", center:[12.925,100.885], zoom:12, places:[
+  ["seafood","뭄아로이 (Mum Aroi)","나끌루아",12.978732,100.911434,"฿500~1,000",["뿌팟퐁커리","생선 튀김","새우 구이"],"바다 바로 앞 해산물 식당. 해 질 녘 창가 자리가 인기라 일찍 가는 게 좋아요.",{"q":"Mum Aroi Pattaya","r":4.4,"n":18268}],
+  ["seafood","란포 나끌루아 시장 (Lan Pho Naklua)","나끌루아",12.973208,100.906184,"฿300~800",["직접 고른 해산물","건어물","망고"],"현지인들이 해산물을 사러 오는 시장. 바로 구워 주는 노점도 있어요.",{"q":"Lan Pho Naklua Pattaya","r":4.5,"n":16481}],
+  ["view","더 글라스하우스 (The Glass House)","나 좀티엔",12.848799,100.901682,"฿800~1,500",["태국 요리","시푸드","칵테일"],"해변 위 유리 건물 레스토랑. 저녁 조명이 예뻐 사진 명소예요.",{"q":"The Glass House Pattaya","r":4.2,"n":7036}],
+  ["view","호라이즌 루프탑 (Horizon)","파타야 비치로드 · 힐튼 34층",12.93536,100.882572,"฿800~1,500",["칵테일","스낵"],"파타야 해변 전체가 내려다보이는 루프탑 바. 센트럴 페스티벌과 바로 연결돼요.",{"q":"Horizon Pattaya","r":4.5,"n":1598}],
+  ["view","스카이 갤러리 (The Sky Gallery)","프라탐낙 언덕",12.921724,100.859388,"฿500~1,000",["태국 요리","피자","커피"],"언덕 위 잔디밭에서 바다를 보며 식사하는 곳. 일몰 시간이 가장 붐벼요.",{"q":"The Sky Gallery Pattaya","r":4.3,"n":10807}],
+  ["street","좀티엔 야시장 (Jomtien Night Market)","좀티엔",12.891372,100.873954,"฿100~300",["꼬치","해산물 구이","로띠"],"저녁마다 열리는 좀티엔 해변 근처 야시장.",{"q":"Jomtien Night Market Pattaya","r":4.4,"n":9951}],
+  ["street","텝쁘라싯 야시장 (Thepprasit Night Market)","텝쁘라싯 로드",12.908631,100.893088,"฿100~300",["길거리 음식","과일","디저트"],"금·토·일 저녁에 열리는 큰 야시장. 먹거리와 쇼핑을 한 번에 즐길 수 있어요.",{"q":"Thepprasit Night Market Pattaya","r":4.5,"n":6494}],
+  ["local","워킹 스트리트 해산물 거리","파타야 남쪽 · 워킹 스트리트",12.926275,100.872948,"฿600~1,500",["랍스터","새우","생선 구이"],"워킹 스트리트 입구 쪽에 해산물을 진열한 식당들이 모여 있어요. 주문 전 kg당 가격을 꼭 확인하세요.",{"q":"워킹 스트리트 해산물 거리 Pattaya","r":4.4,"n":3242}],
+  ["local","센트럴 페스티벌 푸드코트","파타야 비치로드",12.934128,100.883973,"฿100~250",["팟타이","카오팟","쏨땀"],"에어컨 나오는 쇼핑몰 푸드코트. 더운 낮에 저렴하게 태국 음식을 골라 먹기 좋아요.",{"q":"센트럴 페스티벌 푸드코트 Pattaya","r":4.5,"n":38555}],
+  ["local","터미널21 피어21 푸드코트","노스 파타야",12.949902,100.890011,"฿60~200",["팟끄라파오","국수","망고 스티키 라이스"],"가격이 시내 식당의 절반 수준인 푸드코트. 카드를 충전해서 쓰는 방식이에요.",{"q":"터미널21 피어21 푸드코트 Pattaya","r":4.6,"n":30662}],
+  ["street","트리타운 (Tree Town)","쏘이 부아카오",12.930888,100.885914,"฿100~300",["길거리 음식","해산물 바비큐","맥주"],"부아카오 거리의 야외 푸드·바 단지. 저녁에 라이브 음악과 함께 가볍게 먹기 좋아요.",{"q":"Tree Town Pattaya","r":4.3,"n":5863}],
+  ["seafood","발리하이 부두 해산물 노점","발리하이 피어",12.9262,100.8682,"฿200~600",["구운 오징어","새우","조개"],"섬 투어 배가 출발하는 부두 근처 해산물 노점. 저녁엔 야경도 볼 수 있어요.",{"q":"발리하이 부두 해산물 노점 Pattaya"}],
+  ["local","파타야 수상시장 (Floating Market)","수쿰빗 로드 남쪽",12.867894,100.904656,"฿100~400",["보트 국수","태국 간식","코코넛"],"배 위에서 파는 국수와 간식을 맛보는 관광 시장. 입장료가 있어요.",{"q":"Floating Market Pattaya","r":3.9,"n":28232}],
+  ["korean","한옥 코리안 바비큐 (Hanok Korean BBQ)","파타야 비치로드 369",12.938456,100.883835,"฿500~1,000",["삼겹살","소고기 구이","찌개"],"파타야 해변 바로 앞 고깃집. 가족 단위로 가기 좋다는 후기가 많아요.",{"q":"Hanok Korean BBQ Pattaya","r":4.5,"n":821}],
+  ["club","루시퍼 (Lucifer)","워킹 스트리트",12.926357,100.872964,"입장료 현장 확인",["워킹 스트리트 대표 클럽","힙합·팝·EDM"],"22시~04시. 리모델링 후 힙합 클럽으로 평이 좋아요.",{"q":"Lucifer Club Walking Street Pattaya"}],
+  ["club","클럽 인섬니아 (Insomnia)","워킹 스트리트",12.92583,100.871513,"입장료 현장 확인",["EDM·힙합","대형 클럽"],"밤 8~9시부터 새벽까지. 회원 카드로 할인 혜택이 있어요.",{"q":"Club Insomnia Walking Street Pattaya","r":4.3,"n":4095}],
+  ["club","믹스 (Mixx Nightclub)","소이 JP (워킹 스트리트 남쪽)",12.925654,100.872371,"입장료 현장 확인",["화려한 인테리어","힙합·EDM"],"22시~04시. 파타야에서 가장 화려한 클럽으로 꼽혀요.",{"q":"Mixx Discotheque Pattaya","r":4.2,"n":104}],
+  ["club","리퍼블릭 (Republic Club)","소이 JP",12.925532,100.872363,"입장료 현장 확인",["EDM·힙합·트로피컬 하우스"],"밤 10시쯤부터 매일 영업.",{"q":"Republic Club Pattaya","r":4.8,"n":5711}],
+  ["club","디퍼 클럽 (Differ Club)","노스 파타야 · 터미널21 인근",12.947185,100.892083,"입장료 현장 확인",["매일 바뀌는 DJ","현지인 많음"],"평일 22시, 주말 21시~04시. 워킹 스트리트와 떨어져 있어요.",{"q":"Differ Club Pattaya","r":4.3,"n":1051}],
+  ["seafood","크루아 래우 때 알롬 (Krua Laew Tae R-Rom)","나끌루아",12.947251,100.903328,"฿400~900",["낚시로 잡은 생선 요리","게·새우·조개"],"빕구르망 해산물 식당. 낚시가 안 되면 쉬어요. 예약 권장, 현금만.",{"h":"11:30 ~ 20:00 (수 휴무)","q":"Krua Laew Tae R-Rom Pattaya","r":4.1,"n":490}],
+  ["local","룽 샬 키친 (Lung Shall Kitchen)","농프루",12.919954,100.941512,"฿300~700",["오징어 먹물 볶음","태국 가정식"],"아늑한 빕구르망 숨은 맛집.",{"q":"Lung Shall Kitchen Pattaya","r":4.2,"n":556}],
+  ["street","라보이 (La Voi)","차이야프룩 로드",12.879144,100.891808,"฿100~250",["소고기 맑은 국수"],"맑은 소고기 국물의 빕구르망 국숫집. 월요일 휴무.",{"q":"La Voi Pattaya","r":4.5,"n":420}],
+  ["local","쁠라딧 (Pladids)","소이 맙프라짠",12.931277,100.966342,"฿300~600",["태국식 정식 세트","제철 메뉴"],"현지 가정식 정식 세트, 빕구르망.",{"q":"Pladids Pattaya","r":4.6,"n":155}],
+  ["view","림파 라핀 (Rimpa Lapin)","나좀티엔 절벽",12.805334,100.913274,"฿600~1,500",["마늘후추 랍스터","농어찜","해산물 볶음밥"],"절벽 위 테라스에서 선셋을 보는 식당. 주말 예약 권장.",{"q":"Rimpa Lapin Pattaya","r":4.2,"n":3054}],
+  ["seafood","뿌뻰 씨푸드 (Pupen Seafood)","나좀티엔",12.861438,100.895524,"฿500~1,000",["커리 크랩","민물새우 구이","똠얌"],"바다 전망 해산물 식당. 주차장이 넓어요.",{"h":"10:00 ~ 22:00","q":"Pupen Seafood Pattaya","r":4.3,"n":19969}],
+  ["cafe","쓰리 머메이드 (3 Mermaids)","프라탐낙",12.920018,100.85889,"฿300~800",["음료","태국 요리","디저트"],"트리하우스 좌석의 인스타 감성 오션뷰 카페. 이용 시간 제한이 있어요.",{"q":"3 Mermaids Pattaya","r":4.2,"n":6001}],
+  ["korean","진성 (Jinsung Korean Restaurant)","세컨드 로드",12.948045,100.888237,"฿359~700",["코리안 BBQ 뷔페","삼겹살","찌개"],"가성비 한식 BBQ 뷔페.",{"q":"Jinsung Korean Restaurant Pattaya","r":4.3,"n":718}],
+  ["korean","명동식당 (Myeongdong)","세컨드 로드",12.948335,100.888164,"฿300~600",["삼겹살","제육볶음","김치찌개"],"한인 상권의 가정식 한식당.",{"q":"Myeongdong Korean Restaurant Pattaya","r":4.3,"n":471}],
+  ["seafood","제농 씨푸드 (Je Nong Seafood)","나끌루아",12.975977,100.909165,"฿300~700",["해산물 구이","새우 요리"],"현지 가격 해산물 식당.",{"q":"Je Nong Seafood Pattaya","r":4.3,"n":2890}],
+  ["street","네온 보트 누들 (Neon Boat Noodles)","농프루",12.931482,100.890115,"฿60~150",["보트 누들"],"미쉐린 가이드에 실린 저렴한 보트누들집.",{"q":"Neon Boat Noodles Pattaya","r":4.6,"n":967}],
+  ["seafood","낭누알 (Nang Nual)","워킹 스트리트 끝",12.925467,100.870901,"฿600~1,500",["해산물 바비큐","생선 요리"],"바다 위 테라스가 있는 오래된 해산물 레스토랑.",{"h":"15:00 ~ 23:00","q":"Nang Nual Pattaya","r":4.2,"n":2142}],
+  ["view","문웨일 루프탑 (Moon Whale Rooftop)","파타야 센트럴",12.93002,100.87799,"฿400~1,000",["태국 요리","칵테일","야경"],"리뷰 2,700개가 넘는 루프탑 바 & 레스토랑.",{"r":4.8,"n":2703,"q":"Moon Whale Rooftop Bar Pattaya"}],
+  ["view","더 뷰 파타야 (The VIEW Pattaya)","프라탐낙 언덕",12.91124,100.85631,"฿600~1,500",["태국 요리","시푸드","와인"],"바다 전망이 좋은 프라탐낙 레스토랑.",{"r":4.8,"n":681,"q":"The VIEW Pattaya Restaurant"}],
+  ["local","마하 타이 퀴진 (Maha Thai Cuisine)","파타야 센트럴",12.92998,100.87789,"฿200~500",["팟타이","그린커리","똠얌꿍"],"구글 평점 4.9의 태국 음식점.",{"r":4.9,"n":1139,"q":"Maha Thai Cuisine Pattaya"}],
+  ["local","팟레 (Pad Lay)","파타야 세컨드 로드",12.93133,100.88659,"฿200~500",["태국식 볶음","해산물 볶음","팟끄라파오"],"볶음 요리와 해산물로 평점 높은 태국 식당.",{"r":4.8,"n":1924,"q":"Pad Lay Thai Stir Fry Pattaya"}],
+  ["local","자스민스 카페 (Jasmin's Cafe)","파타야 센트럴",12.93725,100.88512,"฿150~400",["태국 요리","쏨땀","망고 스티키 라이스"],"리뷰 3,500개가 넘는 가성비 태국 식당.",{"r":4.5,"n":3582,"q":"Jasmin's Cafe Pattaya"}],
+  ["local","PJ 태번 (PJ Tavern Thai food)","프라탐낙",12.91987,100.86028,"฿200~500",["태국 요리","그린커리","똠얌"],"평점 4.9의 태국 가정식 식당.",{"r":4.9,"n":928,"q":"PJ Tavern Restaurant Pattaya"}],
+  ["seafood","마스터 씨푸드 (Master Seafood)","워킹 스트리트 인근",12.92703,100.87393,"฿500~1,500",["해산물 구이","랍스터","뿌팟퐁커리"],"구글 평점 4.9의 해산물 식당.",{"r":4.9,"n":1643,"q":"MASTER SEAFOOD PATTAYA"}],
+  ["view","더 비치 클럽 파타야 (The Beach Club)","나끌루아 · 웡아맛",12.96219,100.88538,"฿600~1,500",["시푸드","칵테일","선셋"],"해변 앞 비치 클럽 레스토랑.",{"r":4.7,"n":1172,"q":"The Beach Club Pattaya"}],
+  ["seafood","빅피시 시푸드 뷔페 (Big Fish)","파타야 세컨드 로드",12.94582,100.88852,"฿600~1,000",["해산물 뷔페","새우","조개"],"해산물 무제한 뷔페.",{"r":4.7,"n":906,"q":"Big Fish Seafood Buffet Pattaya"}],
+  ["seafood","포 파몽 씨푸드 (Po.Pamong Seafood)","파타야 북쪽 · 방라뭉",12.99132,100.92519,"฿400~1,000",["생선 요리","게","새우"],"현지인이 많이 가는 해산물 식당.",{"r":4.5,"n":1646,"q":"Po.Pamong Seafood Pattaya"}],
+  ["club","스카이바 서머 클럽 (Skybar Summer Club)","파타야 세컨드 로드",12.94577,100.88862,"입장료 현장 확인",["루프탑 바","DJ"],"루프탑 바 겸 레스토랑.",{"r":4.9,"n":507,"q":"Skybar Summer Club Pattaya"}],
+  ["seafood","씨누안 씨푸드 (Srinuan Seafood)","나좀티엔",12.814767,100.912224,"฿250~600",["생선찜","새우 당면"],"해변 쪽 해산물 식당.",{"q":"Srinuan Seafood Pattaya","r":4.2,"n":3446,"u":"https://maps.google.com/?cid=10403291301529435793"}],
+  ["seafood","룽 싸와이 (Lung Sawai)","좀티엔",12.860325,100.895957,"฿200~500",["새우구이","게찜"],"좀티엔 해산물.",{"q":"Lung Sawai Seafood Jomtien","r":4.0,"n":6676,"u":"https://maps.google.com/?cid=16489779163547175262"}],
+  ["seafood","따이우안 씨푸드 (Tai Uan Seafood)","나좀티엔",12.851532,100.90008,"฿200~500",["생선회","굴"],"나좀티엔 해산물, 아침부터 영업.",{"q":"Tai Uan Seafood Na Jomtien","r":4.2,"n":1715,"u":"https://maps.google.com/?cid=8053449090336155295"}],
+  ["seafood","부아통 앳 비치 (Buathong at Beach)","나끄르아",12.956223,100.90318,"฿200~500",["새우구이","똠얌"],"해변 해산물.",{"q":"Buathong at Beach Pattaya","r":4.6,"n":857,"u":"https://maps.google.com/?cid=2744005565554365856"}],
+  ["seafood","크루아 반 포타 (Krua Ban Por Ta)","사우스 파타야",12.924291,100.891665,"฿150~400",["회","해산물"],"로컬 회·해산물집.",{"q":"Krua Ban Por Ta Pattaya","r":4.3,"n":3701,"u":"https://maps.google.com/?cid=15396899204260218658"}],
+  ["seafood","쁘리차 씨푸드 (Preecha Seafood)","방사레",12.765517,100.892214,"฿300~600",["해산물 요리"],"방사레 어촌의 오래된 해산물집.",{"q":"Preecha Seafood Bang Saray","r":4.2,"n":440,"u":"https://maps.google.com/?cid=9952501503832674734"}],
+  ["seafood","깨우 까프라오 뿌 (Kaew Kaprao Pu)","나끄르아",12.971675,100.893702,"฿300~600",["깐 갯가재","까프라오 게"],"갯가재 맛집.",{"q":"Kaew Kaprao Pu Pattaya","r":4.2,"n":2396,"u":"https://maps.google.com/?cid=9351734964619034024"}],
+  ["seafood","킹 씨푸드 (King Seafood)","비치로드",12.926958,100.87347,"฿500~1,500",["커리 게볶음","랍스터"],"수조 있는 오래된 해산물 레스토랑.",{"q":"King Seafood Pattaya","r":4.4,"n":1638,"u":"https://maps.google.com/?cid=3244620336779569369"}],
+  ["seafood","디 옥시젠 (The Oxygen)","프라탐낙",12.918998,100.857312,"฿400~800",["해산물","라이브음악"],"라이브 음악 해변 식당.",{"q":"The Oxygen Beachfront Oasis Pattaya","r":4.2,"n":4393,"u":"https://maps.google.com/?cid=1512388896437762737"}],
+  ["local","슈퍼 N 스튜 누들 (Super N Stew Noodle)","나끄르아",12.970878,100.90358,"฿100~300",["소고기 국수","게살볶음밥"],"국숫집.",{"q":"Super N Stew Noodle Pattaya","r":4.5,"n":341,"u":"https://maps.google.com/?cid=4304694104223539234"}],
+  ["local","루안 타이 (Ruen Thai)","세컨드로드",12.928666,100.880172,"฿400~800",["태국요리","전통무용"],"전통무용 디너 식당.",{"q":"Ruen Thai Restaurant Pattaya","r":4.1,"n":1113,"u":"https://maps.google.com/?cid=12061130142638531322"}],
+  ["local","렝키 (Leng Kee)","센트럴",12.935862,100.888247,"฿150~400",["오리구이","똠얌꿍"],"40년 넘은 24시간 식당.",{"q":"Leng Kee Restaurant Pattaya","r":4.1,"n":2087,"u":"https://maps.google.com/?cid=13256691157917588018"}],
+  ["local","캐비지스 앤 콘돔스 (Cabbages & Condoms)","프라탐낙",12.915512,100.857278,"฿350~800",["똠얌꿍","텃만꿍"],"정원 속 태국 레스토랑.",{"q":"Cabbages and Condoms Pattaya","r":4.4,"n":3299,"u":"https://maps.google.com/?cid=9152635462555146143"}],
+  ["local","메이스 파타야 (MAYs Pattaya)","텝프라싯",12.905355,100.873072,"฿500~1,500",["오징어 커리볶음"],"고급 태국식.",{"q":"MAYs Pattaya","r":4.6,"n":1304,"u":"https://maps.google.com/?cid=1045254762157169486"}],
+  ["local","카사 파스칼 (Casa Pascal)","세컨드로드",12.928683,100.879831,"฿1,000~2,500",["파스타","브런치"],"이탈리안·프렌치.",{"q":"Casa Pascal Pattaya","r":4.6,"n":1404,"u":"https://maps.google.com/?cid=4509486574992717759"}],
+  ["local","카페 데 자미 (Cafe des Amis)","프라탐낙",12.913339,100.873332,"฿1,500~3,000",["스테이크"],"파인다이닝.",{"q":"Cafe des Amis Pattaya","r":4.8,"n":1293,"u":"https://maps.google.com/?cid=15834840305764927620"}],
+  ["cafe","김 브루잉 룸 (GIM Brewing Room)","나끄르아",12.9708,100.905873,"฿80~200",["푸어오버"],"스페셜티 카페.",{"q":"GIM Brewing Room Pattaya","r":5.0,"n":4927,"u":"https://maps.google.com/?cid=6060111685095761603"}],
+  ["cafe","써니 비치 하우스 (Sunny Beach House)","프라탐낙",12.914078,100.85833,"฿150~350",["음료","디저트"],"노란 파라솔 해변 카페.",{"q":"Sunny Beach House Pattaya","r":4.6,"n":899,"u":"https://maps.google.com/?cid=9808735936058094021"}],
+  ["cafe","서머 하우스 (Summer House Pattaya)","좀티엔",12.862891,100.894767,"฿150~350",["음료","브런치"],"발리 분위기 해변 카페.",{"q":"Summer House Pattaya","r":4.2,"n":436,"u":"https://maps.google.com/?cid=14831826981773302595"}],
+  ["cafe","더 모먼트 비치하우스 (The Moment Beach House)","나끄르아",12.955398,100.883358,"฿300~700",["태국요리","음료"],"일몰 색소폰 연주 해변 레스토랑.",{"q":"The Moment Beach House Pattaya","r":4.4,"n":1487,"u":"https://maps.google.com/?cid=3886623313359251319"}],
+  ["view","버진 루프탑 (Virgin Rooftop)","노스 파타야",12.944874,100.885518,"฿500~1,200",["버거","칵테일"],"9층 루프탑, 주말 DJ.",{"q":"Virgin Rooftop Pattaya","r":4.0,"n":269,"u":"https://maps.google.com/?cid=10775418749809289200"}],
+  ["view","홀리데이인 루프탑 (The Rooftop Holiday Inn)","노스 파타야",12.94769,100.885953,"฿400~900",["칵테일"],"25층 바다 뷰.",{"q":"The Rooftop Holiday Inn Pattaya","r":4.2,"n":62,"u":"https://maps.google.com/?cid=1351808565577299941"}],
+  ["view","DIB 스카이바 (D.I.B Sky Bar)","좀티엔",12.880219,100.88417,"฿400~900",["칵테일","타파스"],"디바리 38층 좀티엔 해변 뷰.",{"q":"D.I.B Sky Bar Jomtien","r":4.2,"n":345,"u":"https://maps.google.com/?cid=9547567980078404033"}],
+  ["view","코스트 비치클럽 (Coast Beach Club)","웡아맛",12.959217,100.885096,"฿400~900",["BBQ","칵테일"],"센타라 미라지 해변 비스트로.",{"q":"Coast Beach Club Pattaya","r":4.2,"n":212,"u":"https://maps.google.com/?cid=134381028720012838"}],
+  ["view","케이브 비치클럽 (Cave Beach Club)","나좀티엔",12.848551,100.902098,"฿300~800",["트러플 프라이","똠얌 파스타"],"비치클럽.",{"q":"Cave Beach Club Pattaya","r":4.2,"n":3382,"u":"https://maps.google.com/?cid=12483961578272359598"}],
+  ["club","다크니스 바 (Darkness Bar)","센트럴",12.938208,100.887032,"฿400~900",["칵테일"],"신문 뒤에 숨은 스피크이지.",{"q":"Darkness Bar Pattaya","r":4.7,"n":203,"u":"https://maps.google.com/?cid=7854017906981439978"}],
+  ["club","V 라운지 아이스룸 (V Lounge -11 Ice Room)","사우스 파타야",12.9266,100.873627,"฿300~800",["샷"],"영하 11도 얼음 방 바.",{"q":"V Lounge Ice Room Pattaya","r":4.5,"n":301,"u":"https://maps.google.com/?cid=5805256852809651076"}],
+  ["club","홉스 브루하우스 (Hops Brewhouse)","비치로드",12.930721,100.878615,"฿400~800",["하우스 라거","피자"],"브루펍.",{"q":"Hops Brewhouse Pattaya","r":4.5,"n":5834,"u":"https://maps.google.com/?cid=17084171203383362962"}],
+  ["club","핫 튜나 바 (Hot Tuna Bar)","워킹스트리트",12.925528,100.87156,"฿300~700",["맥주","라이브밴드"],"라이브 바.",{"q":"Hot Tuna Bar Pattaya","r":4.5,"n":1838,"u":"https://maps.google.com/?cid=780508063198839506"}],
+  ["korean","나라 BBQ (Nara BBQ)","파타야",12.937342,100.893283,"฿400~700",["고기구이"],"한국식 고깃집.",{"q":"Nara BBQ Pattaya","r":4.0,"n":52,"u":"https://maps.google.com/?cid=7171688613064789554"}],
+  ["street","부아카오 시장 (Buakhao Market)","소이부아카오",12.924553,100.879805,"฿50~200",["길거리 음식","과일"],"로컬 시장.",{"q":"Buakhao Market Pattaya","r":4.4,"n":1146,"u":"https://maps.google.com/?cid=10386972083793853948"}],
+  ["street","파타야 나이트 바자 (Pattaya Night Bazaar)","세컨드로드",12.932562,100.884052,"฿100~300",["길거리 음식","쇼핑"],"쇼핑몰형 야시장.",{"q":"Pattaya Night Bazaar","r":4.2,"n":24205,"u":"https://maps.google.com/?cid=10888616715732186430"}],
+  ["spot","진리의 성전 (Sanctuary of Truth)","나끄르아",12.972871,100.889132,"฿500",["목조 사원","해변"],"전체가 나무로 된 거대 사원.",{"q":"Sanctuary of Truth Pattaya","r":4.7,"n":51328,"u":"https://maps.google.com/?cid=6187324524438555753"}],
+  ["spot","파타야 뷰포인트 (Pattaya Viewpoint)","프라탐낙",12.924916,100.864444,"무료",["파타야 만 전망","야경"],"파타야 베이 전경과 야경 명소.",{"q":"Pattaya City Viewpoint Khao Phra Tamnak","r":4.6,"n":10428,"u":"https://maps.google.com/?cid=332692328974362472"}],
+  ["spot","빅 부다 (Wat Phra Yai)","프라탐낙",12.914205,100.868608,"무료",["대불상","언덕 전망"],"프라탐낙 언덕 위 황금 대불.",{"q":"Wat Phra Yai Pattaya Big Buddha","r":4.6,"n":17268,"u":"https://maps.google.com/?cid=6345983590503213377"}],
+  ["spot","농눅 빌리지 (Nong Nooch Garden)","사타힙",12.765497,100.935131,"฿600~",["정원","코끼리쇼"],"세계 정원 테마의 거대 식물원.",{"q":"Nong Nooch Tropical Garden","r":4.6,"n":45061,"u":"https://maps.google.com/?cid=16118283404099683409"}],
+  ["spot","아트 인 파라다이스 (Art in Paradise)","센트럴",12.948245,100.88979,"฿400",["트릭아트"],"착시 트릭아트 사진 박물관.",{"q":"Art in Paradise Pattaya","r":4.4,"n":14121,"u":"https://maps.google.com/?cid=8554458115344937119"}],
+  ["spot","좀티엔 비치 (Jomtien Beach)","좀티엔",12.886415,100.877513,"무료",["해변 산책","해양스포츠"],"파타야 남쪽의 긴 해변.",{"q":"Jomtien Beach Pattaya","r":4.4,"n":6520,"u":"https://maps.google.com/?cid=16848140965859399055"}],
+  ["spot","카오치찬 (Khao Chi Chan)","사타힙",12.764865,100.955731,"무료",["절벽 황금 불상"],"절벽에 새긴 거대 황금 불상.",{"q":"Khao Chi Chan Buddha Mountain","r":4.5,"n":16449,"u":"https://maps.google.com/?cid=3438377088474524130"}],
+  ["spot","티파니 쇼 (Tiffany's Show)","노스 파타야",12.948773,100.888476,"฿1,200~",["카바레 쇼"],"파타야 대표 카바레 쇼.",{"q":"Tiffany's Show Pattaya","r":4.4,"n":7130,"u":"https://maps.google.com/?cid=12929711969572891123"}],
+  ["spot","파타야 시티 사인 (Pattaya City Sign)","프라탐낙",12.925585,100.864441,"무료",["PATTAYA 사인","전망"],"언덕 위 대형 PATTAYA 글자 포토존.",{"q":"Pattaya City Sign","r":4.6,"n":2396,"u":"https://maps.google.com/?cid=13446224371773639920"}],
+  ["spot","꼬란 따웬 비치 (Koh Larn Tawaen Beach)","꼬란 섬",12.924703,100.777418,"무료",["섬 해변","해양스포츠"],"배로 30분, 맑은 바다의 섬 해변.",{"q":"Tawaen Beach Koh Larn","r":4.3,"n":1296,"u":"https://maps.google.com/?cid=2557666881892857723"}],
+  ["club","릴라 클럽 (Leela Club)","워킹스트리트",12.92519,100.870902,"฿300~800",["칵테일","DJ"],"워킹스트리트 클럽.",{"q":"Leela Club","r":4.7,"n":1291,"u":"https://maps.google.com/?cid=7181072437917304736"}],
+  ["club","잘와 클럽 (Jalwa Club)","워킹스트리트",12.926147,100.872426,"฿300~800",["칵테일","DJ"],"워킹스트리트 클럽, 리뷰 2,700개.",{"q":"Jalwa Club","r":4.7,"n":2737,"u":"https://maps.google.com/?cid=6560352661832718972"}],
+  ["club","스페이스 클럽 (Space Club)","센트럴",12.944357,100.896455,"฿300~800",["칵테일","DJ"],"센트럴 파타야 클럽.",{"q":"Space Club","r":4.7,"n":437,"u":"https://maps.google.com/?cid=7265820883906731650"}],
+  ["club","브릭스 앤 배럴스 (Bricks and Barrels)","센트럴",12.93063,100.878515,"฿300~700",["맥주","라이브"],"라이브 음악 펍.",{"q":"Bricks and Barrels","r":4.8,"n":1156,"u":"https://maps.google.com/?cid=3741013886088139363"}],
+  ["club","비어헙 나끄르아 (Beer Hubb Naklua)","나끄르아",12.951939,100.888185,"฿200~500",["수제맥주"],"수제맥주 펍, 평점 4.9.",{"q":"Beer Hubb Naklua","r":4.9,"n":1418,"u":"https://maps.google.com/?cid=5629308685554641034"}],
+  ["cafe","컬처 라운지 (Qulture Lounge and Cafe)","좀티엔",12.882789,100.886135,"฿150~400",["커피","브런치"],"평점 4.9 좀티엔 카페.",{"q":"Qulture Lounge and Cafe","r":4.9,"n":2343,"u":"https://maps.google.com/?cid=737280178291377363"}],
+  ["street","더 콜렉티브 파타야 (The Collective Pattaya)","센트럴",12.94772,100.88476,"฿100~300",["푸드코트","길거리 음식"],"여러 노점이 모인 푸드홀.",{"q":"The Collective Pattaya","r":4.8,"n":2333,"u":"https://maps.google.com/?cid=9407046392866091165"}],
+  ["seafood","뷰디 씨푸드 나끄르아 (View D Seafood)","나끄르아",12.977814,100.910295,"฿300~700",["해산물 요리"],"나끄르아 바다 전망 해산물집.",{"q":"View D Seafood","r":4.4,"n":1144,"u":"https://maps.google.com/?cid=4833585536474217693"}],
+  ["seafood","서프 앤 터프 비치클럽 (Surf & Turf)","웡아맛",12.964344,100.884417,"฿400~900",["해산물","스테이크"],"해변 앞 해산물 레스토랑.",{"q":"Surf & Turf","r":4.3,"n":4344,"u":"https://maps.google.com/?cid=14169529110207669526"}],
+  ["view","클리프 비치 비스트로 (Kliff Beach Bistro)","프라탐낙",12.919353,100.857867,"฿400~900",["요리","칵테일"],"프라탐낙 절벽 해변 비스트로.",{"q":"Kliff Beach Bistro","r":4.8,"n":1147,"u":"https://maps.google.com/?cid=819376884162118868"}],
+  ["local","네임리스 타이 로컬 (Nameless Thai Local)","소이부아카오",12.929329,100.885234,"฿100~250",["태국요리"],"부아카오 로컬 식당.",{"q":"Nameless Thai Local","r":4.4,"n":585,"u":"https://maps.google.com/?cid=2691613431042662647"}],
+  ["local","쿵스 소이 렝키 (Kung's Soi Lengkee)","소이부아카오",12.928501,100.884937,"฿80~200",["태국 덮밥","국수"],"부아카오 간이 식당.",{"q":"Kung's Soi Lengkee","r":4.6,"n":925,"u":"https://maps.google.com/?cid=10409072447763369523"}],
+  ["local","쌥 하이 (Zaab High Pattaya)","센트럴",12.9267,100.886016,"฿150~400",["쏨땀","랍","무까타"],"이싼 요리집.",{"q":"Zaab High Pattaya","r":4.7,"n":403,"u":"https://maps.google.com/?cid=5976563661592901112"}],
+  ["local","리틀 브라더 타이 (Little Brother Thai)","센트럴",12.930473,100.881151,"฿150~350",["태국요리"],"파타야 싸이 태국 식당.",{"q":"Little Brother Thai","r":4.5,"n":1410,"u":"https://maps.google.com/?cid=410730060610223718"}],
+  ["street","롬포 마켓 노점 (Rompho Market Thai Food)","좀티엔",12.898511,100.87292,"฿50~150",["길거리 음식"],"좀티엔 롬포 시장 노점.",{"q":"Rompho Market Thai Food","r":4.3,"n":886,"u":"https://maps.google.com/?cid=9363442036508296565"}],
+  ["view","파타야 비어가든 (Pattaya Beer Garden)","워킹스트리트",12.928118,100.87435,"฿300~700",["맥주","요리"],"바다 바로 앞 비어가든.",{"q":"Pattaya Beer Garden","r":4.3,"n":4830,"u":"https://maps.google.com/?cid=16183478580654243997"}],
+  ["cafe","쉬바 카페 (Sheeva Cafe)","텝프라싯",12.917873,100.898185,"฿100~300",["커피","디저트"],"평점 4.9, 리뷰 5천 개 카페.",{"q":"Sheeva Cafe","r":4.9,"n":5546,"u":"https://maps.google.com/?cid=5901568796631062955"}],
+  ["cafe","백스트리트 하우스 (Backstreet House)","나끄르아",12.953302,100.895264,"฿100~300",["커피","디저트"],"평점 4.9 감성 카페.",{"q":"Backstreet House","r":4.9,"n":2264,"u":"https://maps.google.com/?cid=16492178816969267324"}],
+  ["cafe","브루 앤 바 (Brew & Bar)","센트럴",12.947516,100.885973,"฿100~250",["커피"],"센트럴 파타야 커피숍.",{"q":"Brew & Bar","r":4.9,"n":929,"u":"https://maps.google.com/?cid=5323073728771483143"}],
+  ["cafe","알바트로스 커피 (Albatross Coffee Roasters)","센트럴",12.932725,100.880363,"฿100~250",["스페셜티 커피"],"로스터리 카페.",{"q":"Albatross Coffee Roasters","r":4.8,"n":611,"u":"https://maps.google.com/?cid=1644153424329200258"}],
+  ["cafe","카피바라 커피 (Capybara Coffee)","센트럴",12.936189,100.888961,"฿150~300",["커피","카피바라"],"카피바라를 볼 수 있는 동물 카페.",{"q":"Capybara Coffee","r":4.8,"n":634,"u":"https://maps.google.com/?cid=2038140009597578073"}],
+  ["cafe","티키스 카페 (Tiki's Cafe & Bakery)","센트럴",12.920631,100.881112,"฿150~350",["베이커리","브런치"],"베이커리 카페, 평점 4.9.",{"q":"Tiki's Cafe & Bakery","r":4.9,"n":781,"u":"https://maps.google.com/?cid=17843186994008583849"}],
+  ["cafe","니탄 커피스 테일 (Nitan Coffee's Tale)","나좀티엔",12.847907,100.909953,"฿100~250",["커피","디저트"],"리뷰 6,900개 인기 카페.",{"q":"Nitan Coffee's Tale","r":4.7,"n":6914,"u":"https://maps.google.com/?cid=2712290593684844527"}],
+  ["cafe","더 커피 클럽 프라탐낙 (The Coffee Club)","프라탐낙",12.918008,100.866327,"฿150~350",["커피","브런치"],"프라탐낙 카페.",{"q":"The Coffee Club","r":4.9,"n":1298,"u":"https://maps.google.com/?cid=10878305506297506823"}],
+  ["view","자마 스카이바 (ZAMA Skybar)","좀티엔",12.880343,100.884198,"฿300~800",["칵테일"],"좀티엔 루프탑 바.",{"q":"ZAMA Skybar","r":4.6,"n":1235,"u":"https://maps.google.com/?cid=15955326211594744223"}],
+  ["view","실루엣 파타야 (Silhouette Pattaya)","좀티엔",12.887535,100.878974,"฿300~800",["칵테일","요리"],"좀티엔 해변 루프탑.",{"q":"Silhouette Pattaya","r":4.8,"n":447,"u":"https://maps.google.com/?cid=11682349291371639156"}],
+  ["korean","아이성 파타야 (Aisung Pattaya)","센트럴",12.949987,100.889337,"฿300~600",["한식"],"터미널21 근처 한식당.",{"q":"Aisung Pattaya","r":4.8,"n":1215,"u":"https://maps.google.com/?cid=542561700181329832"}],
+  ["korean","파이어포크 센트럴 (Firepork Central Festival)","센트럴",12.934719,100.883596,"฿400~700",["초벌 삼겹살"],"센트럴 페스티벌 5층 삼겹살집.",{"q":"Firepork Central Festival","r":4.8,"n":1336,"u":"https://maps.google.com/?cid=17205606416549107006"}],
+  ["korean","위셀 분식 (WESELL Bunsik)","센트럴",12.935757,100.903381,"฿150~350",["떡볶이","김밥","라면"],"한인마트 겸 분식집.",{"q":"WESELL Bunsik","r":4.8,"n":852,"u":"https://maps.google.com/?cid=5464154945514847055"}],
+  ["korean","수원 왕갈비 (Suwon Galbi)","센트럴",12.947757,100.899583,"฿500~900",["왕갈비"],"파타야 갈비집.",{"q":"Suwon Galbi","r":4.5,"n":725,"u":"https://maps.google.com/?cid=14998942299812612870"}]
+ ]}
+];
+
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const $ = id => document.getElementById(id);
+const gmap = p => p.u || ("https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(p.q));
+const dir  = p => "https://www.google.com/maps/dir/?api=1&destination=" + encodeURIComponent(p.q);
+
+CITIES.forEach(c => c.places = c.places.map(([cat,name,area,lat,lng,price,menus,note,q]) => {
+  const ex = (q && typeof q === "object") ? q : {};
+  q = typeof q === "string" ? q : (ex.q || "");
+  const en = (name.match(/\(([^)]+)\)/) || [])[1];
+  return {cat,name,area,lat,lng,price,menus,note,r:ex.r,n:ex.n,h:ex.h,u:ex.u,
+    short: name.replace(/\s*\(.*\)/,""),
+    q: q || ((en || name) + " " + c.name.replace("세부","Cebu").replace("보라카이","Boracay").replace("보홀","Bohol").replace("방콕","Bangkok").replace("파타야","Pattaya"))};
+}));
+
+const map = L.map("map", {zoomControl:false}).setView([10.3,123.95], 12);
+L.control.zoom({position:"topright"}).addTo(map);
+// 영어 지명 지도: OpenFreeMap 벡터 타일, 모든 라벨을 영어(없으면 로마자)로 표시
+const EN = ["coalesce", ["get","name:en"], ["get","name_en"], ["get","name:latin"], ""];
+fetch("https://tiles.openfreemap.org/styles/liberty").then(r => r.json()).then(style => {
+  style.layers.forEach(l => { if (l.layout && l.layout["text-field"]) l.layout["text-field"] = EN; });
+  L.maplibreGL({style, attribution:'<a href="https://openfreemap.org">OpenFreeMap</a> &copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'}).addTo(map);
+}).catch(() => {
+  L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {maxZoom:19,
+    attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'}).addTo(map);
+});
+
+let city = CITIES[0], filter = "all", markers = [], active = null;
+
+function icon(p, on) {
+  return L.divIcon({className:"", iconSize:null,
+    html:`<div class="pin${on?" on":""}" style="--c:${CATS[p.cat].color}"><span>${esc(p.short)}</span><i></i><b></b></div>`});
+}
+
+function renderCities() {
+  $("cities").innerHTML = CITIES.map(c =>
+    `<button role="tab" data-id="${c.id}" aria-selected="${c===city}">${esc(c.name)}<small>${esc(c.country)} · ${c.places.length}곳</small></button>`).join("");
+}
+
+function renderBar() {
+  const counts = {};
+  city.places.forEach(p => counts[p.cat] = (counts[p.cat]||0)+1);
+  const chips = [`<button class="chip" data-f="all" aria-pressed="${filter==="all"}">전체 <b>${city.places.length}</b></button>`]
+    .concat(Object.keys(CATS).filter(k => counts[k]).map(k =>
+      `<button class="chip" data-f="${k}" aria-pressed="${filter===k}"><i style="background:${CATS[k].color}"></i>${CATS[k].label} <b>${counts[k]}</b></button>`));
+  chips.push(`<button class="chip listbtn" id="listbtn" aria-pressed="${!$("list").hidden}">목록 보기</button>`);
+  $("bar").innerHTML = chips.join("");
+}
+
+function shown() { return city.places.filter(p => filter==="all" || p.cat===filter); }
+
+function renderMarkers(fit) {
+  markers.forEach(m => m.remove());
+  markers = shown().map(p => {
+    const m = L.marker([p.lat,p.lng], {icon:icon(p, p===active), riseOnHover:true}).addTo(map);
+    m.on("click", () => openCard(p));
+    m.p = p; return m;
+  });
+  if (fit && markers.length) map.fitBounds(L.latLngBounds(markers.map(m => m.getLatLng())), {padding:[50,50], maxZoom:15});
+}
+
+function openCard(p) {
+  active = p;
+  markers.forEach(m => m.setIcon(icon(m.p, m.p===p)));
+  const c = CATS[p.cat];
+  $("card").style.setProperty("--c", c.color);
+  $("card").innerHTML = `
+    <button class="x" id="close" aria-label="닫기">×</button>
+    <div class="cat">${c.label}</div>
+    <h2>${esc(p.name)}</h2>
+    <div class="area">${esc(p.area)}</div>
+    <div class="meta">${p.r ? `<span>★ ${p.r}${p.n ? ` (${p.n.toLocaleString()}개)` : ""}</span>` : ""}${p.h ? `<span>${esc(p.h)}</span>` : ""}<span>${p.cat==="spot" ? "입장료" : "1인"} ${esc(p.price)}</span></div>
+    <div class="tags">${p.menus.map(m => `<span>${esc(m)}</span>`).join("")}</div>
+    <p>${esc(p.note)}</p>
+    <div class="acts">
+      <a href="${gmap(p)}" target="_blank" rel="noopener">구글맵 · 리뷰</a>
+      <a class="go" href="${dir(p)}" target="_blank" rel="noopener">길찾기</a>
+    </div>`;
+  $("card").hidden = false; $("list").hidden = true; $("note").hidden = true;
+  syncListBtn();
+  map.panTo([p.lat,p.lng]);
+}
+
+function renderList() {
+  const groups = {};
+  shown().forEach(p => (groups[p.cat] = groups[p.cat] || []).push(p));
+  $("list").innerHTML = `<button class="x" id="closeList" aria-label="닫기">×</button>` +
+    Object.keys(groups).map(k => `<h3>${CATS[k].label}</h3>` + groups[k].map(p =>
+      `<button class="row" data-i="${city.places.indexOf(p)}"><b><i style="background:${CATS[k].color}"></i>${esc(p.name)}</b><small>${esc(p.area)} · ${esc(p.price)}</small></button>`).join("")).join("");
+}
+
+function syncListBtn(){ const b=$("listbtn"); if(b) b.setAttribute("aria-pressed", String(!$("list").hidden)); }
+
+function selectCity(id) {
+  city = CITIES.find(c => c.id===id) || CITIES[0];
+  filter = "all"; active = null;
+  $("card").hidden = true; $("note").hidden = false;
+  renderCities(); renderBar(); renderMarkers(true);
+  if (!$("list").hidden) renderList();
+  if (location.hash.slice(1) !== city.id) history.replaceState(null, "", "#"+city.id);
+}
+
+$("cities").addEventListener("click", e => { const b = e.target.closest("button"); if (b) selectCity(b.dataset.id); });
+$("bar").addEventListener("click", e => {
+  const b = e.target.closest("button"); if (!b) return;
+  if (b.id==="listbtn") {
+    const open = $("list").hidden;
+    if (open) { renderList(); $("card").hidden = true; }
+    $("list").hidden = !open; syncListBtn(); return;
+  }
+  filter = b.dataset.f; renderBar(); renderMarkers(true);
+  if (!$("list").hidden) renderList();
+});
+$("card").addEventListener("click", e => { if (e.target.id==="close") { $("card").hidden = true; active=null; renderMarkers(false); } });
+$("list").addEventListener("click", e => {
+  if (e.target.id==="closeList") { $("list").hidden = true; syncListBtn(); return; }
+  const r = e.target.closest(".row"); if (!r) return;
+  const p = city.places[+r.dataset.i];
+  map.setView([p.lat,p.lng], 15); openCard(p);
+});
+window.addEventListener("hashchange", () => selectCity(location.hash.slice(1)));
+
+selectCity(location.hash.slice(1));
+}
+</script>
+</body>
+</html>
