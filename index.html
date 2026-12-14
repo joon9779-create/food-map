@@ -57,10 +57,16 @@ main{flex:1;position:relative}
 .note{position:absolute;z-index:400;top:10px;left:50%;transform:translateX(-50%);background:rgba(16,35,43,.82);color:#fff;font-size:12px;padding:6px 12px;border-radius:999px;white-space:nowrap;pointer-events:none}
 button:focus-visible,a:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
 @media(min-width:800px){.card,.list{left:auto;right:16px;bottom:16px}.list{width:380px}}
+header{position:relative}
+.maps{position:absolute;top:10px;right:12px;display:flex;gap:4px;background:rgba(255,255,255,.14);border-radius:999px;padding:3px}
+.maps a{color:#fff;text-decoration:none;font:700 13px "Noto Sans KR",sans-serif;padding:6px 12px;border-radius:999px;opacity:.85}
+.maps a[aria-current=page]{background:#fff;color:var(--sea);opacity:1}
+@media(max-width:480px){.maps a{padding:5px 9px;font-size:12px}h1{font-size:19px;padding-right:150px}}
 </style>
 </head>
 <body>
 <header>
+  <nav class="maps" aria-label="지도 바꾸기"><a href="hotel/">🏨 숙소지도</a><a href="./" aria-current="page">🍜 맛집지도</a></nav>
   <h1>필리핀·태국 맛집 지도</h1>
   <p class="sub">핀을 누르면 메뉴 정보와 구글맵 길찾기가 열립니다</p>
   <nav class="cities" id="cities" role="tablist"></nav>

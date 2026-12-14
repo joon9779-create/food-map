@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>필리핀·태국 숙소 지도</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
+<style>
+:root{--ink:#18222B;--mute:#5C6B77;--line:#E2E8EE;--bg:#F6F8F9;--teal:#0E6E6A;--teal-d:#094E4B;--teal-l:#E6F4F3;--hi:#E53935;--mid:#F59E0B;--lo:#16A34A;--none:#8f99a3}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%}
+body{display:flex;flex-direction:column;font-family:-apple-system,"Apple SD Gothic Neo",Pretendard,"Noto Sans KR","Malgun Gothic",sans-serif;color:var(--ink);background:var(--bg)}
+a{color:inherit}
+header{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 10px;padding:9px 12px;background:#fff;border-bottom:1px solid var(--line)}
+header h1{margin:0;font-size:15.5px;font-weight:800;color:var(--ink)}
+header .sub{margin:2px 0 0;font-size:11px;color:var(--mute)}
+.hr{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.maps{display:flex;gap:5px}
+.maps a{padding:4px 9px;border-radius:999px;border:1px solid var(--line);font-size:11.5px;text-decoration:none;font-weight:700;color:var(--mute);background:#fff}
+.maps a[aria-current]{background:var(--teal-l);color:var(--teal-d);border-color:var(--teal-l)}
+.view{display:inline-flex;border:1px solid var(--line);border-radius:999px;overflow:hidden;background:#fff}
+.view button{border:0;background:transparent;color:var(--mute);padding:5px 14px;font:inherit;font-size:12px;font-weight:700;cursor:pointer}
+.view button.on{background:var(--teal);color:#fff}
+/* 지역 탭: 한 줄, 모자라면 옆으로 밀기 */
+.tabs{flex:1 0 100%;display:flex;gap:5px;overflow-x:auto;scrollbar-width:none}
+.tabs::-webkit-scrollbar{display:none}
+.tabs .chip{flex:1 0 auto;justify-content:center;padding:6px 10px;font-size:12.5px}
+.tabs .chip.off{color:#9aa5af;background:var(--bg);border-style:dashed}
+.tabs .chip.off b{font-size:9.5px;margin-left:3px;color:#9aa5af}
+.bar{background:#fff;border-bottom:1px solid var(--line)}
+.chips{display:flex;gap:5px;overflow-x:auto;padding:7px 12px 3px;scrollbar-width:none}
+.chips+.chips{padding-top:0;padding-bottom:7px}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;display:inline-flex;align-items:center;border:1px solid var(--line);background:#fff;border-radius:999px;padding:5px 8px;font:inherit;font-size:11.5px;font-weight:700;cursor:pointer;white-space:nowrap;color:var(--ink)}
+.chip b{margin-left:4px;font-weight:700;color:var(--mute);font-size:11px}
+.chip.on{background:var(--teal);border-color:var(--teal);color:#fff}.chip.on b{color:#d4efed}
+.chip .dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px}
+.wrap{position:relative;flex:1;min-height:0}
+#map{position:absolute;inset:0;background:#e8edf0}
+/* 핀: 알약 전체가 마커(누르는 대상) */
+.pw{background:none;border:0}
+.pk{position:relative;cursor:pointer}
+.pk .pl{position:absolute;top:4px;left:0;right:0;height:19px;padding:0 6px;border:1.5px solid #fff;border-radius:999px;background:var(--c);color:var(--tc,#fff);font-size:10.5px;font-weight:800;line-height:16px;white-space:nowrap;text-align:center;box-shadow:0 2px 6px rgba(0,0,0,.26)}
+.pk .pd{position:absolute;left:calc(50% - 4px);top:26px;width:8px;height:8px;border-radius:50%;background:var(--c);border:1.5px solid #fff;box-shadow:0 1px 3px rgba(0,0,0,.3)}
+.pk.act .pl{box-shadow:0 0 0 3px rgba(24,34,43,.5),0 3px 10px rgba(0,0,0,.4)}
+.pk.grp .pl{top:4px;height:30px;padding:0 12px;background:var(--teal);color:#fff;font-size:13px;font-weight:800;line-height:27px;box-shadow:0 2px 8px rgba(0,0,0,.3)}
+.pk.grp .pl em{font-style:normal;display:inline-block;margin-left:6px;padding:0 7px;border-radius:999px;background:#fff;color:var(--teal-d);font-size:12px;line-height:19px;vertical-align:1px}
+.hint{position:absolute;left:50%;top:10px;transform:translateX(-50%);z-index:700;background:rgba(24,34,43,.82);color:#fff;font-size:11.5px;padding:5px 12px;border-radius:999px;white-space:nowrap;pointer-events:none;max-width:calc(100% - 100px);overflow:hidden;text-overflow:ellipsis}
+.legend{position:absolute;left:10px;bottom:22px;z-index:800;background:rgba(255,255,255,.92);border-radius:10px;padding:5px 9px;font-size:10px;font-weight:800;box-shadow:0 2px 8px rgba(0,0,0,.15)}
+.legend div{display:flex;align-items:center;gap:6px;margin:3px 0;cursor:pointer}
+.legend div.nf{cursor:default;color:var(--mute)}
+.legend div.on{color:var(--teal-d)}
+.legend i{width:9px;height:9px;border-radius:50%;display:inline-block;flex:none}
+/* 카드(바텀시트) */
+.card{position:absolute;left:10px;right:10px;bottom:10px;margin:0 auto;z-index:1000;max-width:520px;max-height:78%;overflow:auto;background:#fff;border-radius:18px;box-shadow:0 10px 30px rgba(16,24,40,.22);padding:14px 14px 12px;display:none}
+.card.on{display:block;animation:up .22s ease-out}
+@keyframes up{from{transform:translateY(40px);opacity:0}to{transform:none;opacity:1}}
+.card .x{position:absolute;top:8px;right:10px;border:0;background:#EEF2F6;border-radius:50%;width:30px;height:30px;font-size:18px;cursor:pointer;color:var(--mute)}
+.badges{display:flex;gap:5px;flex-wrap:wrap;align-items:center;margin-right:36px}
+.badges span{font-size:11.5px;padding:0 8px;height:22px;line-height:22px;border-radius:7px;background:#EEF2F6;font-weight:700;color:var(--ink)}
+.badges .rk{background:var(--c);color:var(--tc,#fff);font-weight:800}
+.card h2{margin:8px 34px 0 0;font-size:17px;line-height:1.3;font-weight:800}
+.card .en{margin:1px 0 6px;font-size:11.5px;color:var(--mute);min-height:2px}
+.meta{font-size:12.5px;display:flex;flex-wrap:wrap;gap:3px 10px;margin-top:4px}
+.meta .rt{color:#D97706;font-weight:800}
+.meta .pr{color:var(--teal-d);font-weight:800}
+.meta small{color:var(--mute);font-size:11.5px}
+.facts{display:flex;flex-direction:column;gap:3px;font-size:12.5px;margin-top:6px}
+.facts .st{color:var(--teal-d);font-weight:700}
+.am{display:flex;flex-wrap:wrap;gap:4px;margin-top:8px}
+.am span{font-size:11px;font-weight:700;background:var(--teal-l);color:var(--teal-d);border-radius:999px;padding:2px 8px}
+.desc{margin:9px 0 4px;font-size:12.5px;color:#33414d}.desc small{color:#8a95a0}
+.note{font-size:11px;color:var(--mute);margin:6px 0 8px;line-height:1.5}
+.btn1{display:block;text-align:center;padding:10px 6px;border-radius:10px;background:var(--teal);color:#fff;text-decoration:none;font-weight:700;font-size:12.5px}
+.btns{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:6px}
+.btns a{text-align:center;padding:9px 4px;border-radius:10px;border:1px solid var(--line);background:#fff;text-decoration:none;font-weight:700;font-size:12.5px;color:var(--ink)}
+.dates{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;font-size:12px;color:#33414d;background:var(--bg);padding:7px;border-radius:10px}
+.dates input,.dates select{font:inherit;font-size:13px;padding:6px;border:1px solid var(--line);border-radius:6px;background:#fff}
+/* 목록 */
+.list{position:absolute;inset:0;overflow:auto;background:var(--bg);z-index:900;padding:10px 10px 80px;display:none}
+.list.on{display:block}
+.list>*{max-width:680px;margin-left:auto;margin-right:auto}
+.row{display:flex;gap:10px;align-items:center;width:100%;text-align:left;background:#fff;border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin-bottom:8px;cursor:pointer;font:inherit;color:inherit}
+.row .rn{flex:none;min-width:30px;height:22px;line-height:22px;text-align:center;background:var(--c);color:var(--tc,#fff);border-radius:7px;font-size:11.5px;font-weight:800;padding:0 6px}
+.row b{display:block;font-size:13.5px;font-weight:800}
+.row small{display:block;color:var(--mute);font-size:11.5px;margin-top:2px}
+.row .rp{margin-left:auto;font-weight:800;font-size:12.5px;white-space:nowrap;color:var(--teal-d)}
+.empty{padding:30px;text-align:center;color:var(--mute)}
+@media (max-width:600px){.hint{font-size:10.5px}}
+/* 기준점 이름표(귀엽게) */
+.stw{background:none;border:0}
+.stn{display:inline-flex;align-items:center;gap:3px;transform:translate(-50%,-50%);white-space:nowrap;padding:2px 8px 2px 3px;border-radius:999px;background:#fff;border:2px solid var(--lc);color:#24323d;font-size:11.5px;font-weight:800;letter-spacing:-.02em;box-shadow:0 2px 5px rgba(0,0,0,.18);pointer-events:none}
+.stn b{display:inline-flex;align-items:center;justify-content:center;height:17px;padding:0 5px;border-radius:999px;background:var(--lc);color:#fff;font-size:9.5px;font-weight:900}
+.hint2{position:absolute;right:10px;bottom:24px;z-index:700;background:rgba(24,34,43,.82);color:#fff;font-size:11.5px;font-weight:600;padding:5px 10px;border-radius:999px;pointer-events:none}
+</style>
+</head>
+<body>
+<header>
+  <div><h1 id="ttl">숙소 지도</h1>
+  <p class="sub">구글 지도 숙소(리뷰 20개 이상) <b id="total"></b>곳 · 핀 색 = 1박 요금대</p></div>
+  <div class="hr">
+    <nav class="maps"><a href="./" aria-current="page">🏨 숙소지도</a><a href="../">🍜 맛집지도</a></nav>
+    <div class="view"><button id="vMap" class="on">지도</button><button id="vList">목록</button></div>
+  </div>
+  <nav class="tabs" id="tabs"></nav>
+</header>
+<div class="bar"><div class="chips" id="priceChips"></div><div class="chips" id="areaChips"></div></div>
+<div class="wrap">
+  <div id="map"></div>
+  <div class="list" id="list"></div>
+  <div class="hint" id="hint">숫자는 금액 순위 · 핀을 눌러 정보 확인</div>
+  <div class="legend" id="legend"></div>
+  <div class="card" id="card"></div>
+</div>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+<script src="https://unpkg.com/@maplibre/maplibre-gl-leaflet@0.0.22/leaflet-maplibre-gl.js"></script>
+<script>window.REGIONS = window.REGIONS || {};</script>
+<!-- 자료 파일이 아직 없는 지역은 조용히 건너뜀(탭에 "준비 중") -->
+<script src="regions/bangkok.js" onerror="this.remove()"></script>
+<script src="regions/pattaya.js" onerror="this.remove()"></script>
+<script src="regions/cebu.js" onerror="this.remove()"></script>
+<script src="regions/boracay.js" onerror="this.remove()"></script>
+<script src="regions/bohol.js" onerror="this.remove()"></script>
+<script src="common.js"></script>
+<script>
+const TABS = [["bangkok","방콕"],["pattaya","파타야"],["cebu","세부"],["boracay","보라카이"],["bohol","보홀"]];
+const PRICE = [
+  {id:"hi", name:"고가", sub:"15만원↑", c:"#E53935", tc:"#fff", f:p => p >= 150000},
+  {id:"mid", name:"중가", sub:"7~15만원", c:"#F59E0B", tc:"#1F2937", f:p => p >= 70000 && p < 150000},
+  {id:"lo", name:"실속", sub:"7만원↓", c:"#16A34A", tc:"#fff", f:p => p && p < 70000},
+];
+const NONE = {id:"none", name:"요금 표시 없음", c:"#8f99a3", tc:"#fff"};
+const tierOf = h => PRICE.find(t => t.f(h.price)) || NONE;
+const dn = h => h.ko || h.name;
+const shortName = h => { const s = dn(h); return s.length > 10 ? s.slice(0, 10) + "…" : s; };
+/* 도보 문구: '역'으로 끝나는 기준점은 "BTS 아속역 도보 약 5분", 아니면 "화이트비치 스테이션1까지 도보 약 5분" */
+const isStn = h => /역$/.test(h.st || "");
+const walkTxt = h => !h.walk ? esc(h.st) : esc(h.st) + (isStn(h) ? " 도보 약 " : "까지 도보 약 ") + h.walk + "분";
+let R, HOTELS, AREAS, fPrice = null, fArea = null, active = null;
+const NAME_ZOOM = 14; // 이 확대 이상이면 이름 알약, 미만이면 동네 묶음 알약
+
+/* 지도: 영어 라벨 벡터 타일(OpenFreeMap liberty), 실패하면 OSM 래스터 */
+const map = L.map("map", {zoomControl:false}).setView([13.737, 100.555], 12);
+L.control.zoom({position:"topright"}).addTo(map);
+const EN = ["coalesce", ["get","name:en"], ["get","name_en"], ["get","name:latin"], ""];
+function osmFallback() {
+  L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {maxZoom:19, attribution:"&copy; OpenStreetMap"}).addTo(map);
+}
+try {
+  if (!L.maplibreGL) throw new Error("no maplibre");
+  fetch("https://tiles.openfreemap.org/styles/liberty").then(r => r.json()).then(style => {
+    style.layers.forEach(l => { if (l.type === "symbol" && l.layout && l.layout["text-field"] && !/housenumber/.test(l.id)) l.layout["text-field"] = EN; });
+    L.maplibreGL({style, attribution:'<a href="https://openfreemap.org">OpenFreeMap</a> &copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'}).addTo(map);
+  }).catch(osmFallback);
+} catch (e) { osmFallback(); }
+/* 기준점 이름표(방콕은 역, 다른 곳은 해변 등). 색·배지 글자는 R.pointTypes. 확대 13 이상에서 보임 */
+let stLayer = L.layerGroup();
+function buildPoints() {
+  stLayer.remove(); stLayer = L.layerGroup();
+  R.points.forEach(([type, ko, lat, lng]) => {
+    const [badge, color] = R.pointTypes[type] || [type, "#8f99a3"];
+    L.marker([lat, lng], {interactive:false, zIndexOffset:-1000,
+      icon:L.divIcon({className:"stw", iconSize:[0,0], html:`<span class="stn" style="--lc:${color}"><b>${esc(badge)}</b>${esc(ko)}</span>`})}).addTo(stLayer);
+  });
+  stToggle();
+}
+const stToggle = () => map.getZoom() >= 13 ? stLayer.addTo(map) : stLayer.remove();
+map.on("zoomend", stToggle);
+const layer = L.layerGroup().addTo(map);
+
+const shown = () => HOTELS.filter(h => (!fPrice || PRICE.find(t=>t.id===fPrice).f(h.price)) && (!fArea || h.area === fArea))
+  .sort((a,b) => (b.price||0) - (a.price||0));
+
+function chips() {
+  const base = HOTELS.filter(h => !fArea || h.area === fArea);
+  document.getElementById("priceChips").innerHTML =
+    `<button class="chip ${!fPrice?"on":""}" data-p="">전체<b>${base.length}</b></button>` +
+    PRICE.map(t => `<button class="chip ${fPrice===t.id?"on":""}" data-p="${t.id}"><span class="dot" style="background:${t.c}"></span>${t.name} ${t.sub}<b>${base.filter(h=>t.f(h.price)).length}</b></button>`).join("");
+  document.getElementById("areaChips").innerHTML =
+    `<button class="chip ${!fArea?"on":""}" data-a="">모든 동네</button>` +
+    AREAS.map(a => `<button class="chip ${fArea===a?"on":""}" data-a="${esc(a)}">${esc(a)}<b>${HOTELS.filter(h=>h.area===a).length}</b></button>`).join("");
+  document.getElementById("legend").innerHTML =
+    PRICE.map(t => `<div data-lg="${t.id}" class="${fPrice===t.id?"on":""}"><i style="background:${t.c}"></i>${t.name} ${t.sub}</div>`).join("") +
+    `<div class="nf"><i style="background:${NONE.c}"></i>요금 표시 없음</div>`;
+}
+document.addEventListener("click", e => {
+  const tb = e.target.closest("[data-r]");
+  if (tb) { goRegion(tb.dataset.r); return; }
+  const lg = e.target.closest("[data-lg]");
+  if (lg) { fPrice = fPrice === lg.dataset.lg ? null : lg.dataset.lg; render(true); return; }
+  const c = e.target.closest(".chip"); if (!c) return;
+  if ("p" in c.dataset) fPrice = c.dataset.p || null;
+  else if ("a" in c.dataset) fArea = c.dataset.a || null;
+  render(true);
+});
+
+/* 글자 폭을 재서 알약 크기만큼 마커 영역을 준다 */
+const ctx = document.createElement("canvas").getContext("2d");
+function tw(text, size, weight) {
+  try { ctx.font = `${weight} ${size}px -apple-system, "Apple SD Gothic Neo", Pretendard, "Noto Sans KR", "Malgun Gothic", sans-serif`; const w = ctx.measureText(text).width; if (w > 0) return w; } catch (e) {}
+  return text.length * size * 1.05;
+}
+/* 이름 알약 마커: 알약 19px + 점 8px, 위아래 4px 여유. 앵커 = 점 중심 */
+function pinIcon(label, t, act) {
+  const w = Math.ceil(tw(label, 10.5, 800)) + 12 + 3 + 2, H = 38;
+  return L.divIcon({className:"pw", iconSize:[w, H], iconAnchor:[w/2, 30],
+    html:`<div class="pk${act ? " act" : ""}" style="width:${w}px;height:${H}px;--c:${t.c};--tc:${t.tc}"><div class="pl">${esc(label)}</div><i class="pd"></i></div>`});
+}
+/* 동네 묶음 알약 마커: 높이 30px(+위아래 4px), 13px 글씨. 앵커 = 중심 */
+function groupIcon(name, n) {
+  const w = Math.ceil(tw(name, 13, 800)) + 6 + Math.ceil(tw(String(n), 12, 800)) + 14 + 24 + 3 + 4, H = 38;
+  return L.divIcon({className:"pw", iconSize:[w, H], iconAnchor:[w/2, H/2],
+    html:`<div class="pk grp" style="width:${w}px;height:${H}px"><div class="pl">${esc(name)}<em>${n}</em></div></div>`});
+}
+/* 영역에 맞춰 확대(minZ 이상) */
+function fitTo(pts, minZ) {
+  if (!pts.length) return;
+  const b = L.latLngBounds(pts);
+  let z = Math.min(16, map.getBoundsZoom(b, false, L.point(30, 30)));
+  z = Math.max(z, minZ || 0);
+  map.setView(b.getCenter(), z);
+}
+
+function render(fit) {
+  chips(); layer.clearLayers();
+  const list = shown(), z = map.getZoom();
+  const grouped = fArea ? z < NAME_ZOOM - 1 : z < 16;
+  let hidden = 0;
+  if (grouped) {
+    const by = {};
+    list.forEach(h => (by[h.area] = by[h.area] || []).push(h));
+    Object.keys(by).forEach(a => {
+      const g = by[a];
+      const lat = g.reduce((s,h)=>s+h.lat,0)/g.length, lng = g.reduce((s,h)=>s+h.lng,0)/g.length;
+      L.marker([lat,lng], {icon:groupIcon(a, g.length), title:a, zIndexOffset:g.length})
+        .on("click", () => { fArea = a; render(true); }).addTo(layer);
+    });
+  } else {
+    /* 이름표끼리 겹치면 순위 높은 것만 보이고 나머지는 확대하면 나옴 */
+    const placed = [], vb = map.getBounds().pad(0.2);
+    list.forEach((h,i) => {
+      const isA = h === active;
+      if (!isA && !vb.contains([h.lat,h.lng])) return;
+      const p = map.latLngToContainerPoint([h.lat,h.lng]), w = tw(`${i+1}. ${shortName(h)}`, 10.5, 800) + 18;
+      const box = [p.x - w/2, p.y - 30, p.x + w/2, p.y - 8];
+      if (!isA && placed.some(b => box[0] < b[2] && box[2] > b[0] && box[1] < b[3] && box[3] > b[1])) { hidden++; return; }
+      placed.push(box);
+      L.marker([h.lat,h.lng], {icon:pinIcon(`${i+1}. ${shortName(h)}`, tierOf(h), isA), title:dn(h), zIndexOffset: isA ? 10000 : 1000 - i})
+        .on("click", () => open(h))
+        .addTo(layer);
+    });
+  }
+  document.getElementById("list").innerHTML = list.length ? list.map((h,i) => {
+    const t = tierOf(h);
+    return `<button class="row" style="--c:${t.c};--tc:${t.tc}" data-i="${HOTELS.indexOf(h)}"><span class="rn">${i+1}</span><span><b>${esc(dn(h))}</b><small>${esc(h.area)} · ${walkTxt(h)} · ★${h.r} (${h.n.toLocaleString()})</small></span><span class="rp">${won(h.price)}</span></button>`;
+  }).join("") : '<div class="empty">조건에 맞는 숙소가 없어요</div>';
+  let hint = document.getElementById("hint2");
+  if (!hint) { hint = document.createElement("div"); hint.id = "hint2"; hint.className = "hint2"; document.getElementById("map").appendChild(hint); }
+  hint.textContent = grouped ? "동네 이름을 누르면 숙소 이름이 나와요" : hidden ? `겹친 ${hidden}곳은 확대하면 보여요` : "";
+  hint.style.display = hint.textContent ? "" : "none";
+  if (fit && list.length) fitTo(list.map(h=>[h.lat,h.lng]), fArea ? NAME_ZOOM : 0);
+}
+let rt; map.on("zoomend moveend", () => { clearTimeout(rt); rt = setTimeout(() => render(false), 120); });
+document.getElementById("list").addEventListener("click", e => {
+  const r = e.target.closest(".row"); if (!r) return;
+  setView("map"); const h = HOTELS[+r.dataset.i]; map.setView([h.lat,h.lng], 16); open(h);
+});
+
+function cardHTML2(h) {
+  const L2 = links(h), t = tierOf(h);
+  /* common.js의 검색어는 "Bangkok, Thailand" 고정이라, 카드에 쓰는 링크만 현재 지역 이름으로 바꿈 */
+  const city = encodeURIComponent("Bangkok, Thailand"), here = encodeURIComponent(R.nameEn || R.name);
+  Object.keys(L2).forEach(k => { L2[k] = L2[k].split(city).join(here); });
+  const rank = shown().indexOf(h) + 1;
+  const kind = [h.star ? h.star + "성급" : "", h.kind && !/성급/.test(h.kind) ? h.kind : (h.star ? "" : h.kind)].filter(Boolean).join(" ");
+  const orig = h.ko && h.ko !== h.name ? `<div class="en">${esc(h.name)}</div>` : '<div class="en"></div>';
+  return `
+  <button class="x" aria-label="닫기">×</button>
+  <div class="badges" style="--c:${t.c};--tc:${t.tc}">${rank ? `<span class="rk">${rank}위</span>` : ""}<span>${t.id === "none" ? t.name : t.name + " " + t.sub}</span><span>${esc(h.area)}</span></div>
+  <h2>${esc(dn(h))}</h2>${orig}
+  <div class="meta"><span class="rt">★ ${h.r}</span><small>리뷰 ${h.n.toLocaleString()}</small>${h.price ? `<span class="pr">1박 ${won(h.price)}부터</span>` : ""}${kind ? `<small>${esc(kind)}</small>` : ""}</div>
+  <div class="facts">
+    ${h.walk ? `<span class="st">${walkTxt(h)}</span>` : `<span>가까운 ${isStn(h) ? "역" : "곳"}: ${esc(h.st)} (도보 20분 넘음)</span>`}
+  </div>
+  ${h.am && h.am.length ? `<div class="am">${h.am.map(a => `<span>${esc(a)}</span>`).join("")}</div>` : ""}
+  ${h.desc ? `<p class="desc">“${esc(h.desc)}” <small>— 구글 지도 소개</small></p>` : ""}
+  <p class="note">요금은 ${R.collected.slice(5).replace("-", "월 ")}일 구글 지도에 표시된 최저가예요. 날짜·객실에 따라 달라요. 도보 시간은 직선거리로 계산한 대략치예요.</p>
+  <a class="btn1" href="${L2.travel}" target="_blank" rel="noopener">숙소·요금 검색</a>
+  <div class="dates">
+    <label>체크인 <input type="date" class="cin" value="${stay.cin || ""}"></label>
+    <label>숙박 <select class="nights">${[1,2,3,4,5,6,7].map(n => `<option ${n == (stay.nights || 2) ? "selected" : ""}>${n}</option>`).join("")}</select>박</label>
+    <label>인원 <select class="adults">${[1,2,3,4,5,6].map(n => `<option ${n == (stay.adults || 2) ? "selected" : ""}>${n}</option>`).join("")}</select>명</label>
+  </div>
+  <div class="btns">
+    <a href="${L2.map}" target="_blank" rel="noopener">구글 지도</a>
+    <a href="${L2.agoda}" target="_blank" rel="noopener">아고다</a>
+    <a href="${L2.booking}" target="_blank" rel="noopener">부킹닷컴</a>
+  </div>`;
+}
+function open(h) {
+  active = h; const el = document.getElementById("card");
+  const draw = () => { el.innerHTML = cardHTML2(h); bindCard(el, h, draw); };
+  draw(); el.classList.add("on"); render(false);
+}
+function setView(v) {
+  document.getElementById("vMap").classList.toggle("on", v==="map");
+  document.getElementById("vList").classList.toggle("on", v==="list");
+  document.getElementById("list").classList.toggle("on", v==="list");
+}
+document.getElementById("vMap").onclick = () => setView("map");
+document.getElementById("vList").onclick = () => setView("list");
+
+/* 지역 전환: 현재 지역 R의 자료로 모두 다시 그림. 열린 카드·동네·요금 선택은 초기화 */
+function setRegion(key) {
+  R = REGIONS[key]; HOTELS = R.hotels;
+  AREAS = [...new Set(HOTELS.map(h => h.area))].sort((a,b) => (R.areaOrder.indexOf(a)+1||99) - (R.areaOrder.indexOf(b)+1||99));
+  fPrice = fArea = active = null;
+  document.getElementById("card").classList.remove("on");
+  document.getElementById("ttl").textContent = R.name + " 숙소 지도";
+  document.title = R.name + " 숙소 지도";
+  document.getElementById("total").textContent = HOTELS.length;
+  history.replaceState(null, "", "#" + key);
+  tabs(); buildPoints();
+  map.setView(R.center, R.zoom);
+  render(false);
+}
+function tabs() {
+  document.getElementById("tabs").innerHTML = TABS.map(([k, n]) =>
+    REGIONS[k] ? `<button class="chip ${R && R.key === k ? "on" : ""}" data-r="${k}">${n}</button>`
+               : `<button class="chip off" data-r="${k}">${n}<b>준비 중</b></button>`).join("");
+}
+let hintTimer;
+function goRegion(key) {
+  if (REGIONS[key]) { if (!R || R.key !== key) setRegion(key); return; }
+  const h = document.getElementById("hint"), old = "숫자는 금액 순위 · 핀을 눌러 정보 확인";
+  h.textContent = TABS.find(t => t[0] === key)[1] + " 자료는 준비 중이에요";
+  clearTimeout(hintTimer); hintTimer = setTimeout(() => { h.textContent = old; }, 2500);
+}
+window.addEventListener("hashchange", () => { const k = location.hash.slice(1); if (REGIONS[k] && (!R || R.key !== k)) setRegion(k); });
+const k0 = location.hash.slice(1);
+setRegion(REGIONS[k0] ? k0 : "bangkok");
+</script>
+</body>
+</html>
